@@ -5,6 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Trợ lý Lập Ma trận, Đặc tả & Đề kiểm tra 7991</title>
     <script>
+        // ============================================================
+        // CẤU HÌNH API KEY MẶC ĐỊNH (ĐẶT Ở ĐẦU FILE ĐỂ DỄ KIỂM SOÁT)
+        // ============================================================
+        const DEFAULT_GEMINI_KEY = '';
+        const DEFAULT_GEMINI_MODEL = 'gemini-4-live';
+        // ============================================================
+
         (function() {
             const origWarn = console.warn;
             console.warn = function(...args) {
@@ -26,7 +33,7 @@
             background-color: #f8fafc;
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
         }
-        /* Custom scrollbar */
+        /* Tùy chỉnh thanh cuộn */
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
@@ -41,7 +48,7 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
         }
-        /* Drag and drop visual cues */
+        /* Hiệu ứng trực quan khi kéo thả */
         .drag-chip {
             cursor: grab;
             transition: transform 0.15s ease, box-shadow 0.15s ease;
@@ -55,7 +62,7 @@
             outline: 2px dashed #3b82f6 !important;
             outline-offset: -2px;
         }
-        /* Print/A4 Document Preview Styling */
+        /* Định dạng xem trước văn bản chuẩn khổ A4 */
         .a4-paper {
             font-family: "Times New Roman", Times, serif;
             background: white;
@@ -82,10 +89,10 @@
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
-    <!-- Toast Notification Container -->
+    <!-- Vùng hiển thị thông báo nổi (Toast) -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
 
-    <!-- API Key Modal -->
+    <!-- Hộp thoại cấu hình API Key -->
     <div id="api-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
             <div class="flex items-center justify-between mb-4">
@@ -126,7 +133,7 @@
         </div>
     </div>
 
-    <!-- Saved Profiles Modal -->
+    <!-- Hộp thoại quản lý Hồ sơ đã lưu -->
     <div id="saved-profiles-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 border border-slate-200 max-h-[85vh] flex flex-col">
             <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
@@ -150,7 +157,7 @@
                 </label>
             </div>
             <div id="saved-profiles-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
-                <!-- Rendered dynamically -->
+                <!-- Danh sách hồ sơ được hiển thị tự động bằng JavaScript -->
             </div>
             <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-100">
                 <span class="text-[11px] text-slate-500"><i class="fa-solid fa-circle-info mr-1 text-blue-500"></i>Hồ sơ được lưu an toàn trên trình duyệt của máy tính này.</span>
@@ -159,11 +166,11 @@
         </div>
     </div>
 
-    <!-- Header & Stepper Navigation -->
+    <!-- Thanh tiêu đề đầu trang & Điều hướng các bước -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-wrap items-center justify-between py-3 gap-3">
-                <!-- Brand -->
+                <!-- Tên ứng dụng & Biểu tượng -->
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md">
                         <i class="fa-solid fa-file-signature text-lg"></i>
@@ -174,7 +181,7 @@
                     </div>
                 </div>
 
-                <!-- Right Actions: AI Status & API Key -->
+                <!-- Các nút thao tác bên phải: Trạng thái AI, Lưu hồ sơ & Cấu hình Key -->
                 <div class="flex items-center gap-2.5">
                     <div id="ai-status-badge" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
                         <span class="w-2 h-2 rounded-full bg-amber-500"></span>
@@ -195,7 +202,7 @@
                 </div>
             </div>
 
-            <!-- 4-Step Progress Navigation -->
+            <!-- Thanh điều hướng 4 bước -->
             <div class="grid grid-cols-2 md:grid-cols-4 gap-2 pb-3">
                 <button onclick="goToStep(1)" id="tab-step-1" class="step-tab flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition bg-blue-50 border-blue-500 text-blue-800 shadow-xs">
                     <span class="w-6 h-6 rounded-lg bg-blue-600 text-white text-xs font-bold flex items-center justify-center shrink-0">1</span>
@@ -229,12 +236,12 @@
         </div>
     </header>
 
-    <!-- Main Workspace -->
+    <!-- Không gian làm việc chính -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
-        <!-- ==================== STEP 1: NHẬP PL3 & CẤU HÌNH KỲ KIỂM TRA ==================== -->
+        <!-- ==================== BƯỚC 1: NHẬP PL3 & CẤU HÌNH KỲ KIỂM TRA ==================== -->
         <section id="step-1" class="step-section space-y-6">
-            <!-- Quick Sample Banner -->
+            <!-- Băng rôn nạp dữ liệu mẫu nhanh -->
             <div class="bg-gradient-to-r from-indigo-600 via-blue-600 to-sky-600 rounded-2xl p-5 text-white shadow-md flex flex-wrap items-center justify-between gap-4">
                 <div class="space-y-1 max-w-2xl">
                     <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-semibold">
@@ -257,7 +264,7 @@
                 </div>
             </div>
 
-            <!-- Exam Metadata Card -->
+            <!-- Thẻ thông tin kỳ kiểm tra -->
             <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
                 <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
                     <i class="fa-solid fa-sliders text-blue-600"></i> 1. Thông tin kỳ kiểm tra & Cấu trúc môn
@@ -308,7 +315,7 @@
                     </div>
                 </div>
 
-                <!-- Scope Weeks -->
+                <!-- Phạm vi tuần học -->
                 <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3 text-xs">
                     <span class="font-bold text-slate-700"><i class="fa-regular fa-calendar-check text-blue-600 mr-1"></i>Phạm vi kiến thức:</span>
                     <div class="flex items-center gap-1.5">
@@ -325,7 +332,7 @@
                 </div>
             </div>
 
-            <!-- PL3 Input Slots & Template Upload -->
+            <!-- Khu vực nhập PL3 & Tải khung mẫu trường -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -338,11 +345,11 @@
                         </button>
                     </div>
                     <div id="pl3-slots-container" class="space-y-3">
-                        <!-- Rendered dynamically based on subject type -->
+                        <!-- Các khung nhập PL3 được sinh động theo môn học -->
                     </div>
                 </div>
 
-                <!-- Optional Template Upload -->
+                <!-- Tải khung mẫu trường (tùy chọn) -->
                 <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
                     <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
                         <i class="fa-solid fa-folder-open text-amber-500"></i> 3. Khung mẫu trường (Tùy chọn)
@@ -367,7 +374,7 @@
                 </div>
             </div>
 
-            <!-- Extracted Topics & YCCD Table -->
+            <!-- Bảng danh sách đơn vị kiến thức & YCCĐ đã trích xuất -->
             <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -377,6 +384,12 @@
                         <p class="text-xs text-slate-500">Chọn các bài học đưa vào đề kiểm tra và rà soát YCCĐ theo từng mức độ.</p>
                     </div>
                     <div class="flex items-center gap-2">
+                        <button onclick="applyStandardKhtnSpec()" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-xl transition flex items-center gap-1.5" title="Tự động điền Yêu cầu cần đạt chuẩn của Bộ cho môn KHTN 6, 7, 8, 9">
+                            <i class="fa-solid fa-book-bookmark"></i> Nạp Đặc tả chuẩn Bộ (KHTN 6-9)
+                        </button>
+                        <button onclick="autoFillMissingYccd()" id="btn-autofill-yccd" class="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold rounded-xl transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> AI tự điền YCCĐ còn trống
+                        </button>
                         <button onclick="clearAllTopics()" class="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-xl transition flex items-center gap-1.5">
                             <i class="fa-solid fa-trash-can"></i> Xóa trắng danh sách
                         </button>
@@ -405,16 +418,16 @@
                             </tr>
                         </thead>
                         <tbody id="topics-table-body" class="divide-y divide-slate-200">
-                            <!-- Rendered dynamically -->
+                            <!-- Các dòng bài học được sinh động bằng JavaScript -->
                         </tbody>
                     </table>
                 </div>
             </div>
         </section>
 
-        <!-- ==================== STEP 2: MA TRẬN & BẢN ĐẶC TẢ ==================== -->
+        <!-- ==================== BƯỚC 2: MA TRẬN & BẢN ĐẶC TẢ ==================== -->
         <section id="step-2" class="step-section hidden space-y-5">
-            <!-- Top Config & Real-time Ratio Bar -->
+            <!-- Thanh cấu hình điểm & tỉ trọng thời gian thực -->
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
@@ -430,7 +443,7 @@
                     </div>
                 </div>
 
-                <!-- Point & question count per question config -->
+                <!-- Cấu hình số câu và điểm số cho từng phần -->
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-100">
                         <div class="flex items-center justify-between gap-1">
@@ -483,7 +496,7 @@
                     </div>
                 </div>
 
-                <!-- Real-time Dashboard Bars -->
+                <!-- Thanh thống kê trực quan theo thời gian thực -->
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                     <div class="md:col-span-4 flex items-center justify-around border-b md:border-b-0 md:border-r border-slate-200 pb-2 md:pb-0">
                         <div class="text-center">
@@ -551,7 +564,7 @@
                 </div>
             </div>
 
-            <!-- Interactive Matrix Table -->
+            <!-- Bảng Ma trận tương tác -->
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
                 <div class="flex items-center justify-between mb-3">
                     <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
@@ -600,16 +613,16 @@
                             </tr>
                         </thead>
                         <tbody id="matrix-table-body" class="divide-y divide-slate-300">
-                            <!-- Rendered dynamically -->
+                            <!-- Nội dung Ma trận được sinh động bằng JavaScript -->
                         </tbody>
                         <tfoot id="matrix-table-foot" class="border-t-2 border-slate-500 font-bold">
-                            <!-- Totals rendered dynamically -->
+                            <!-- Dòng tổng cộng được sinh động bằng JavaScript -->
                         </tfoot>
                     </table>
                 </div>
             </div>
 
-            <!-- Auto-synced Specification Table -->
+            <!-- Bảng Bản đặc tả tự động đồng bộ từ Ma trận -->
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <div>
@@ -659,16 +672,16 @@
                             </tr>
                         </thead>
                         <tbody id="spec-table-body" class="divide-y divide-slate-300">
-                            <!-- Auto-synced from matrix -->
+                            <!-- Dữ liệu tự động đồng bộ từ Ma trận -->
                         </tbody>
                     </table>
                 </div>
             </div>
         </section>
 
-        <!-- ==================== STEP 3: TẠO SINH ĐỀ & HƯỚNG DẪN CHẤM ==================== -->
+        <!-- ==================== BƯỚC 3: TẠO SINH ĐỀ & HƯỚNG DẪN CHẤM ==================== -->
         <section id="step-3" class="step-section hidden space-y-5">
-            <!-- Control Bar -->
+            <!-- Thanh điều khiển tạo sinh đề -->
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
@@ -682,6 +695,10 @@
                     <button onclick="generateAllQuestions()" id="btn-generate-all" class="px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow transition flex items-center gap-2">
                         <i class="fa-solid fa-wand-magic-sparkles"></i>
                         <span>Sinh toàn bộ Đề & HDC</span>
+                    </button>
+                    <button onclick="generateHSKTExam()" id="btn-generate-hskt" class="px-4 py-2.5 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow transition flex items-center gap-2" title="Tạo 1 đề riêng nhẹ nhàng, dễ hiểu hơn cho học sinh khuyết tật dựa trên ma trận gốc">
+                        <i class="fa-solid fa-hand-holding-heart"></i>
+                        <span>Tạo đề HSKT (từ Ma trận gốc)</span>
                     </button>
                     <button onclick="goToStep(4)" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition flex items-center gap-2">
                         <span>Xem trước & Xuất Word</span>
@@ -705,7 +722,7 @@
                 </div>
             </div>
 
-            <!-- Progress bar when generating -->
+            <!-- Thanh tiến độ khi AI đang sinh câu hỏi -->
             <div id="gen-progress-box" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-3.5">
                 <div class="flex items-center justify-between text-xs font-semibold text-blue-800 mb-1.5">
                     <span id="gen-progress-text"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang khởi tạo câu hỏi từ Bản đặc tả...</span>
@@ -716,125 +733,211 @@
                 </div>
             </div>
 
-            <!-- Split View: Exam Questions (Left) vs Grading Guide (Right) -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <!-- Left Column: Đề kiểm tra -->
-                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
-                        <h4 class="font-bold text-slate-800 flex items-center gap-2">
-                            <span class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center text-xs"><i class="fa-solid fa-file-pen"></i></span>
-                            <span>NỘI DUNG ĐỀ KIỂM TRA (4 PHẦN)</span>
+            <!-- Chia 2 cột song song: Đề kiểm tra (Trái) & Hướng dẫn chấm (Phải) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col max-h-[75vh]">
+                    <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-100">
+                        <h4 class="text-xs sm:text-sm font-bold uppercase text-slate-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-pen text-blue-600"></i> Nội dung Đề kiểm tra (4 phần)
                         </h4>
-                        <span class="text-xs text-slate-500">Bấm vào câu để đối chiếu đáp án</span>
+                        <span class="text-[11px] text-slate-400">Bấm vào câu để đối chiếu đáp án</span>
                     </div>
-                    <div id="exam-questions-list" class="space-y-4 overflow-y-auto max-h-[720px] pr-1">
-                        <!-- Rendered dynamically -->
+                    <div id="exam-questions-list" class="flex-1 overflow-y-auto space-y-3 pr-1">
+                        <!-- Danh sách câu hỏi được hiển thị động -->
                     </div>
                 </div>
-
-                <!-- Right Column: Hướng dẫn chấm & Bảng điểm -->
-                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
-                        <h4 class="font-bold text-slate-800 flex items-center gap-2">
-                            <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs"><i class="fa-solid fa-check-double"></i></span>
-                            <span>HƯỚNG DẪN CHẤM & BIỂU ĐIỂM</span>
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col max-h-[75vh]">
+                    <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-100">
+                        <h4 class="text-xs sm:text-sm font-bold uppercase text-slate-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-clipboard-check text-emerald-600"></i> Đáp án & Hướng dẫn chấm
                         </h4>
-                        <span class="text-xs bg-emerald-50 text-emerald-700 px-2 py-1 rounded-md font-medium">Chuẩn thang điểm 10</span>
+                        <span class="text-[11px] text-slate-400">Tự động đồng bộ theo từng câu</span>
                     </div>
-                    <div id="grading-guide-list" class="space-y-4 overflow-y-auto max-h-[720px] pr-1">
-                        <!-- Rendered dynamically -->
+                    <div id="grading-guide-list" class="flex-1 overflow-y-auto space-y-3 pr-1">
+                        <!-- Danh sách hướng dẫn chấm được hiển thị động -->
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- ==================== STEP 4: XEM TRƯỚC & XUẤT WORD (.DOCX) ==================== -->
-        <section id="step-4" class="step-section hidden space-y-5">
-            <!-- Export Toolbar -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
-                <div>
-                    <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
-                        <i class="fa-solid fa-file-export text-blue-600"></i> Xuất bản Hồ sơ Kiểm tra Đánh giá (Chuẩn CV 7991)
-                    </h3>
-                    <p class="text-xs text-slate-500 mt-0.5">File Word xuất ra định dạng chuẩn khổ A4, font Times New Roman, đầy đủ bảng biểu Ma trận, Đặc tả, Đề và Hướng dẫn chấm.</p>
+        <!-- ==================== BƯỚC 4: XEM TRƯỚC A4 & XUẤT WORD ==================== -->
+        <section id="step-4" class="step-section hidden space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="switchPreviewDoc('all')" id="prev-btn-all" class="prev-doc-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white">Xem toàn bộ (5 mục)</button>
+                    <button onclick="switchPreviewDoc('matrix')" id="prev-btn-matrix" class="prev-doc-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">1. Ma trận đề</button>
+                    <button onclick="switchPreviewDoc('spec')" id="prev-btn-spec" class="prev-doc-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">2. Bản đặc tả</button>
+                    <button onclick="switchPreviewDoc('exam')" id="prev-btn-exam" class="prev-doc-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">3. Đề kiểm tra</button>
+                    <button onclick="switchPreviewDoc('hdc')" id="prev-btn-hdc" class="prev-doc-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">4. Hướng dẫn chấm</button>
+                    <button onclick="switchPreviewDoc('hskt')" id="prev-btn-hskt" class="prev-doc-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-teal-700 hover:bg-teal-50"><i class="fa-solid fa-hand-holding-heart mr-1"></i>5. Đề & HDC HSKT</button>
                 </div>
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <button onclick="exportFullDocx('all')" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-md transition flex items-center gap-2">
-                        <i class="fa-solid fa-download"></i>
-                        <span>Tải trọn bộ Hồ sơ (.docx)</span>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="exportHSKTDocx()" class="px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-word"></i> Tải Đề & HDC HSKT (.docx)
                     </button>
-                    <button onclick="exportFullDocx('exam_only')" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl transition flex items-center gap-2">
-                        <i class="fa-solid fa-file-word text-blue-600"></i>
-                        <span>Chỉ tải Đề & HDC (.docx)</span>
+                    <button onclick="exportFullDocx('all')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-download"></i> Tải trọn bộ Hồ sơ (.docx)
                     </button>
                 </div>
             </div>
-
-            <!-- Document Sub-tabs -->
-            <div class="flex flex-wrap gap-2">
-                <button onclick="switchPreviewDoc('all')" id="prev-btn-all" class="prev-doc-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white">Xem toàn bộ (4 mục)</button>
-                <button onclick="switchPreviewDoc('matrix')" id="prev-btn-matrix" class="prev-doc-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">1. Ma trận đề</button>
-                <button onclick="switchPreviewDoc('spec')" id="prev-btn-spec" class="prev-doc-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">2. Bản đặc tả</button>
-                <button onclick="switchPreviewDoc('exam')" id="prev-btn-exam" class="prev-doc-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">3. Đề kiểm tra</button>
-                <button onclick="switchPreviewDoc('hdc')" id="prev-btn-hdc" class="prev-doc-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">4. Hướng dẫn chấm</button>
-            </div>
-
-            <!-- A4 Live Preview Container -->
-            <div class="bg-slate-200/70 p-4 sm:p-8 rounded-2xl overflow-x-auto">
-                <div id="a4-preview-container" class="a4-paper max-w-[210mm] mx-auto p-8 sm:p-12 rounded-sm">
-                    <!-- Full formatted A4 document rendered dynamically -->
-                </div>
+            <div id="a4-preview-container" class="a4-paper max-w-[210mm] mx-auto p-8 sm:p-10 rounded-xl border border-slate-200 min-h-[297mm]">
+                <!-- Bản xem trước A4 được sinh động bằng JavaScript -->
             </div>
         </section>
-
     </main>
 
-    <!-- Footer -->
-    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
-        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
-            Trợ lý Chuyên môn Giáo viên THCS • Xây dựng theo định hướng Công văn 7991/BGDĐT-GDTrH & CT GDPT 2018
-        </div>
-    </footer>
-
-    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
     <script>
-        // ================= STATE MANAGEMENT =================
-        const DEFAULT_GEMINI_KEY = '';
+        // Danh sách các mô hình Live API được hỗ trợ (ưu tiên gemini-4-live)
         const LIVE_MODELS_LIST = [
             'gemini-4-live',
             'gemini-3.8-live-extended-thinking',
             'gemini-3.8-live',
             'gemini-3-flash-live'
         ];
-        const savedModel = localStorage.getItem('gemini_model_7991');
-        let appState = {
+
+        // Trạng thái toàn cục của ứng dụng
+        const appState = {
             currentStep: 1,
             apiKey: localStorage.getItem('gemini_api_key_7991') || DEFAULT_GEMINI_KEY,
-            model: LIVE_MODELS_LIST.includes(savedModel) ? savedModel : 'gemini-4-live',
+            model: LIVE_MODELS_LIST.includes(localStorage.getItem('gemini_model_7991'))
+                ? localStorage.getItem('gemini_model_7991')
+                : DEFAULT_GEMINI_MODEL,
             pl3RawTexts: ['', '', ''],
-            topics: [], // { id, selected, subSubject, chapter, lesson, periods, yccd_nb, yccd_th, yccd_vd, counts: { p1_nb, p1_th, p1_vd, p2_nb, p2_th, p2_vd, p3_nb, p3_th, p3_vd, p4_nb, p4_th, p4_vd } }
-            questions: [], // Generated questions mapped from specification
-            dragPayload: null,
+            topics: [],
+            questions: [],
+            hsktQuestions: [],
             step3FilterPart: 0
         };
 
-        // ================= INITIALIZATION =================
-        window.onload = function() {
-            if (!localStorage.getItem('gemini_api_key_7991') && DEFAULT_GEMINI_KEY) {
-                localStorage.setItem('gemini_api_key_7991', DEFAULT_GEMINI_KEY);
-            }
+        // Khởi tạo ứng dụng khi tải xong trang
+        window.addEventListener('DOMContentLoaded', () => {
             if (!LIVE_MODELS_LIST.includes(localStorage.getItem('gemini_model_7991'))) {
-                localStorage.setItem('gemini_model_7991', 'gemini-4-live');
+                localStorage.setItem('gemini_model_7991', DEFAULT_GEMINI_MODEL);
             }
             updateApiStatusBadge();
             handleSubjectTypeChange();
+            renderTopicsTable();
+            updateSavedProfilesCount();
+        });
+
+        // Xóa toàn bộ đơn vị kiến thức cũ
+        function clearAllTopics() {
             appState.topics = [];
             appState.questions = [];
             renderTopicsTable();
-            updateSavedProfilesCount();
+            showToast('Đã xóa toàn bộ đơn vị kiến thức cũ!', 'info');
+        }
+
+        // Kho dữ liệu Bảng mô tả mức độ đánh giá chuẩn môn KHTN (Lớp 6, 7, 8, 9) từ tài liệu MA TRẬN ĐẶC TẢ- KHTN-6,7,8,9.docx
+        const STANDARD_KHTN_SPEC_DB = {
+            '6': [
+                { chapter: 'Mở đầu', lesson: 'Giới thiệu về Khoa học tự nhiên', yccd_nb: 'Nêu được khái niệm Khoa học tự nhiên. Trình bày được vai trò của Khoa học tự nhiên trong cuộc sống.', yccd_th: '', yccd_vd: '' },
+                { chapter: 'Mở đầu', lesson: 'Các lĩnh vực chủ yếu của Khoa học tự nhiên', yccd_nb: '', yccd_th: 'Phân biệt được các lĩnh vực KHTN dựa vào đối tượng nghiên cứu; phân biệt được vật sống và vật không sống.', yccd_vd: '' },
+                { chapter: 'Mở đầu', lesson: 'Giới thiệu một số dụng cụ đo và quy tắc an toàn trong phòng thực hành', yccd_nb: 'Trình bày cách sử dụng dụng cụ đo, kính lúp, kính hiển vi quang học; nêu quy định an toàn trong phòng thực hành.', yccd_th: 'Phân biệt được các kí hiệu cảnh báo và hình ảnh quy định an toàn phòng thực hành.', yccd_vd: '' },
+                { chapter: 'Các phép đo', lesson: '1. Đo chiều dài', yccd_nb: 'Nêu được cách đo, đơn vị đo, dụng cụ đo chiều dài và tầm quan trọng của việc ước lượng.', yccd_th: 'Lấy được ví dụ chứng tỏ giác quan có thể cảm nhận sai.', yccd_vd: 'Xác định GHĐ, ĐCNN của thước; chỉ ra thao tác sai và đo chiều dài bằng thước.' },
+                { chapter: 'Các phép đo', lesson: '2. Đo khối lượng', yccd_nb: 'Nêu được cách đo, đơn vị đo, dụng cụ đo khối lượng.', yccd_th: 'Hiểu tầm quan trọng của ước lượng khối lượng.', yccd_vd: 'Xác định GHĐ, ĐCNN của cân và đo khối lượng của vật bằng cân.' },
+                { chapter: 'Các phép đo', lesson: '3. Đo thời gian', yccd_nb: 'Nêu được cách đo, đơn vị đo, dụng cụ đo thời gian.', yccd_th: 'Hiểu tầm quan trọng của ước lượng thời gian.', yccd_vd: 'Chỉ ra thao tác sai và đo thời gian bằng đồng hồ.' },
+                { chapter: 'Các phép đo', lesson: '4. Thang nhiệt độ Celsius – Đo nhiệt độ', yccd_nb: 'Phát biểu nhiệt độ là số đo độ nóng, lạnh; nêu cách xác định nhiệt độ trong thang Celsius.', yccd_th: 'Lấy ví dụ cảm nhận sai của giác quan.', yccd_vd: 'Xác định GHĐ, ĐCNN nhiệt kế và đo nhiệt độ; quy đổi nhiệt độ Celsius sang F, K.' },
+                { chapter: 'Các phép đo', lesson: '5. Đo thể tích', yccd_nb: 'Nêu được cách đo, đơn vị đo, dụng cụ đo thể tích.', yccd_th: 'Hiểu tầm quan trọng của ước lượng thể tích.', yccd_vd: 'Đo thể tích chất lỏng bằng bình chia độ và vật rắn không thấm nước bằng bình tràn.' },
+                { chapter: 'Chất và sự biến đổi chất', lesson: 'Sự đa dạng của chất & Ba thể cơ bản của chất', yccd_nb: 'Nêu sự đa dạng của chất; khái niệm nóng chảy, sôi, bay hơi, ngưng tụ, đông đặc.', yccd_th: 'Trình bày đặc điểm ba thể của chất và quá trình chuyển thể.', yccd_vd: '' },
+                { chapter: 'Oxygen và không khí', lesson: 'Oxygen và không khí', yccd_nb: 'Nêu tính chất, tầm quan trọng của oxygen; thành phần không khí; biện pháp bảo vệ môi trường không khí.', yccd_th: 'Trình bày vai trò của không khí và sự ô nhiễm không khí.', yccd_vd: '' },
+                { chapter: 'Vật liệu, nhiên liệu, nguyên liệu', lesson: 'Một số vật liệu, nhiên liệu, nguyên liệu, lương thực, thực phẩm thông dụng', yccd_nb: 'Nêu cách sử dụng an toàn, hiệu quả, bền vững.', yccd_th: 'Trình bày tính chất và ứng dụng của vật liệu, nhiên liệu, nguyên liệu, lương thực – thực phẩm.', yccd_vd: 'Đề xuất phương án tìm hiểu tính chất và rút ra kết luận.' },
+                { chapter: 'Chất tinh khiết, hỗn hợp, dung dịch', lesson: 'Chất tinh khiết, hỗn hợp, dung dịch', yccd_nb: 'Nêu khái niệm hỗn hợp, chất tinh khiết; các yếu tố ảnh hưởng độ tan.', yccd_th: 'Phân biệt dung môi, dung dịch; hỗn hợp đồng nhất và không đồng nhất.', yccd_vd: 'Phân biệt dung dịch với huyền phù, nhũ tương trong thực tiễn.' },
+                { chapter: 'Tế bào', lesson: 'Tế bào – đơn vị cơ sở của sự sống', yccd_nb: 'Nêu khái niệm, chức năng, hình dạng, kích thước tế bào; nhận biết lục lạp.', yccd_th: 'Trình bày 3 thành phần chính của tế bào; phân biệt tế bào động vật, thực vật, nhân thực, nhân sơ.', yccd_vd: 'Quan sát tế bào dưới kính lúp và kính hiển vi quang học.' },
+                { chapter: 'Lực', lesson: 'Lực và tác dụng của lực', yccd_nb: 'Nêu đơn vị lực, dụng cụ đo là lực kế; lấy ví dụ tác dụng của lực.', yccd_th: 'Biểu diễn lực bằng mũi tên; biết cách sử dụng lực kế.', yccd_vd: 'Biểu diễn lực tác dụng lên vật trong thực tế.' },
+                { chapter: 'Lực', lesson: 'Ma sát', yccd_nb: 'Kể tên 3 loại lực ma sát: nghỉ, lăn, trượt.', yccd_th: 'Phân biệt được 3 loại lực ma sát và nguyên nhân gây ra ma sát.', yccd_vd: 'Chỉ ra tác dụng cản trở/thúc đẩy của ma sát trong giao thông.' },
+                { chapter: 'Năng lượng', lesson: 'Khái niệm, các dạng năng lượng & Sự chuyển hóa năng lượng', yccd_nb: 'Kể tên một số dạng năng lượng, nhiên liệu; phát biểu định luật bảo toàn năng lượng.', yccd_th: 'Phân biệt các dạng năng lượng; giải thích sự chuyển hóa năng lượng.', yccd_vd: 'Đề xuất biện pháp sử dụng năng lượng tiết kiệm và hiệu quả.' },
+                { chapter: 'Trái đất và bầu trời', lesson: 'Chuyển động nhìn thấy của Mặt Trời, Mặt Trăng & Hệ Mặt Trời', yccd_nb: 'Mô tả quy luật chuyển động Mặt Trời, các pha Mặt Trăng; nêu Hệ Mặt Trời là một phần của Ngân Hà.', yccd_th: 'Giải thích hiện tượng mọc/lặn của Mặt Trời, các pha Mặt Trăng và cấu trúc Hệ Mặt Trời.', yccd_vd: '' }
+            ],
+            '7': [
+                { chapter: 'Mở đầu', lesson: 'Mở đầu', yccd_nb: 'Trình bày được một số phương pháp và kĩ năng trong học tập môn KHTN.', yccd_th: 'Thực hiện các kĩ năng tiến trình: quan sát, phân loại, liên kết, đo, dự báo.', yccd_vd: 'Làm được báo cáo, thuyết trình.' },
+                { chapter: 'Nguyên tử. Nguyên tố hóa học', lesson: 'Nguyên tử. Nguyên tố hoá học', yccd_nb: 'Trình bày mô hình Rutherford – Bohr; nêu khối lượng nguyên tử (amu); khái niệm nguyên tố và kí hiệu hóa học.', yccd_th: 'Viết được công thức và đọc tên 20 nguyên tố đầu tiên.', yccd_vd: '' },
+                { chapter: 'Bảng tuần hoàn', lesson: 'Sơ lược về bảng tuần hoàn các nguyên tố hoá học', yccd_nb: 'Nêu nguyên tắc xây dựng và cấu tạo bảng tuần hoàn (ô, nhóm, chu kì).', yccd_th: 'Chỉ ra nhóm nguyên tố kim loại, phi kim, khí hiếm trong bảng tuần hoàn.', yccd_vd: '' },
+                { chapter: 'Phân tử', lesson: 'Phân tử; đơn chất; hợp chất', yccd_nb: 'Nêu khái niệm phân tử, đơn chất, hợp chất.', yccd_th: 'Lấy ví dụ đơn chất, hợp chất; tính khối lượng phân tử theo amu.', yccd_vd: '' },
+                { chapter: 'Phân tử', lesson: 'Liên kết hoá học (ion, cộng hoá trị)', yccd_nb: '', yccd_th: 'Nêu sự hình thành liên kết cộng hóa trị và liên kết ion; so sánh tính chất chất ion và cộng hóa trị.', yccd_vd: '' },
+                { chapter: 'Phân tử', lesson: 'Hoá trị; công thức hoá học', yccd_nb: 'Trình bày khái niệm hóa trị và cách viết công thức hóa học.', yccd_th: 'Viết CTHH hợp chất đơn giản; tính phần trăm (%) nguyên tố.', yccd_vd: 'Xác định CTHH dựa vào % nguyên tố và khối lượng phân tử.' },
+                { chapter: 'Tốc độ', lesson: '1. Tốc độ chuyển động', yccd_nb: 'Nêu ý nghĩa vật lí và đơn vị đo tốc độ.', yccd_th: 'Nêu công thức tốc độ = quãng đường / thời gian.', yccd_vd: 'Tính tốc độ, quãng đường, thời gian và tốc độ trung bình.' },
+                { chapter: 'Tốc độ', lesson: '2. Đo tốc độ', yccd_nb: '', yccd_th: 'Mô tả cách đo tốc độ bằng đồng hồ bấm giây, cổng quang điện và thiết bị bắn tốc độ.', yccd_vd: 'Nêu ảnh hưởng của tốc độ trong an toàn giao thông.' },
+                { chapter: 'Tốc độ', lesson: '3. Đồ thị quãng đường – thời gian', yccd_nb: '', yccd_th: 'Vẽ được đồ thị quãng đường – thời gian cho chuyển động thẳng.', yccd_vd: 'Khai thác đồ thị s-t tìm quãng đường, thời gian, tốc độ.' },
+                { chapter: 'Âm thanh', lesson: '1. Mô tả sóng âm & Độ to, độ cao của âm', yccd_nb: 'Nêu đơn vị tần số (Hz); mối liên hệ giữa độ to với biên độ âm.', yccd_th: 'Mô tả thí nghiệm tạo sóng âm và sự truyền sóng âm.', yccd_vd: 'Xác định biên độ và tần số sóng âm từ đồ thị.' },
+                { chapter: 'Âm thanh', lesson: '3. Phản xạ âm', yccd_nb: 'Lấy ví dụ vật phản xạ âm tốt, kém.', yccd_th: 'Giải thích hiện tượng đơn giản về sóng âm.', yccd_vd: 'Đề xuất phương án hạn chế tiếng ồn.' },
+                { chapter: 'Ánh sáng', lesson: 'Sự truyền, phản xạ ánh sáng & Ảnh qua gương phẳng', yccd_nb: 'Nêu ánh sáng là năng lượng; phát biểu định luật phản xạ ánh sáng; tính chất ảnh qua gương phẳng.', yccd_th: 'Phân biệt phản xạ và phản xạ khuếch tán.', yccd_vd: 'Dựng ảnh của vật qua gương phẳng và giải thích ứng dụng.' },
+                { chapter: 'Từ', lesson: 'Nam châm, Từ trường, Từ trường Trái Đất & Nam châm điện', yccd_nb: 'Xác định cực Bắc, Nam của nam châm; khái niệm từ trường, từ phổ, đường sức từ.', yccd_th: 'Mô tả cấu tạo la bàn và tương tác từ cực.', yccd_vd: 'Vẽ đường sức từ và chế tạo nam châm điện đơn giản.' },
+                { chapter: 'Trao đổi chất và chuyển hóa năng lượng', lesson: 'Quang hợp & Hô hấp ở tế bào', yccd_nb: 'Nêu yếu tố ảnh hưởng đến quang hợp, hô hấp tế bào.', yccd_th: 'Mô tả quá trình quang hợp, hô hấp tế bào và viết phương trình dạng chữ.', yccd_vd: 'Vận dụng giải thích trồng bảo vệ cây xanh và bảo quản hạt.' }
+            ],
+            '8': [
+                { chapter: 'Phản ứng hoá học', lesson: 'Biến đổi vật lí, biến đổi hoá học & Phản ứng hoá học', yccd_nb: 'Nêu khái niệm biến đổi vật lí, hóa học, phản ứng hóa học, chất đầu và sản phẩm.', yccd_th: 'Phân biệt biến đổi vật lí/hóa học và chỉ ra dấu hiệu có phản ứng xảy ra.', yccd_vd: '' },
+                { chapter: 'Phản ứng hoá học', lesson: 'Định luật bảo toàn khối lượng & Phương trình hoá học', yccd_nb: 'Phát biểu ĐLBTKL; nêu các bước lập và ý nghĩa PTHH.', yccd_th: 'Lập sơ đồ phản ứng dạng chữ và phương trình hóa học cụ thể.', yccd_vd: '' },
+                { chapter: 'Phản ứng hoá học', lesson: 'Mol, tỉ khối & Tính theo phương trình hoá học', yccd_nb: 'Nêu khái niệm mol, tỉ khối, thể tích mol ở đkc (1 bar, 25°C), hiệu suất phản ứng.', yccd_th: 'Tính M, chuyển đổi giữa n, m, V khí ở đkc; so sánh tỉ khối khí.', yccd_vd: 'Tính lượng chất theo PTHH và hiệu suất phản ứng.' },
+                { chapter: 'Phản ứng hoá học', lesson: 'Nồng độ dung dịch & Tốc độ phản ứng', yccd_nb: 'Nêu định nghĩa độ tan, C%, CM, tốc độ phản ứng và chất xúc tác.', yccd_th: 'Tính độ tan, C%, CM; trình bày yếu tố ảnh hưởng tốc độ phản ứng.', yccd_vd: 'Pha chế dung dịch theo nồng độ cho trước.' },
+                { chapter: 'Acid – base – pH – oxide – muối', lesson: 'Acid, Base, Thang đo pH, Oxide và Muối', yccd_nb: 'Nêu khái niệm acid, base, thang pH, oxide, muối.', yccd_th: 'Giải thích thí nghiệm, phân loại oxide, đọc tên muối và viết PTHH.', yccd_vd: 'Liên hệ pH trong dạ dày, máu, nước mưa, đất.' },
+                { chapter: 'Khối lượng riêng và áp suất', lesson: 'Khối lượng riêng & Áp suất', yccd_nb: 'Nêu định nghĩa, đơn vị khối lượng riêng và áp suất.', yccd_th: 'Viết công thức D = m/V; điều kiện vật nổi/chìm; ví dụ tăng/giảm áp suất.', yccd_vd: 'Vận dụng công thức tính khối lượng riêng và giải thích ứng dụng áp suất.' },
+                { chapter: 'Tác dụng làm quay của lực', lesson: 'Đòn bẩy và moment lực', yccd_nb: 'Mô tả cấu tạo đòn bẩy; tác dụng làm quay đặc trưng bằng moment lực.', yccd_th: 'Lấy ví dụ thực tế sử dụng đòn bẩy giúp giảm sức người.', yccd_vd: 'Sử dụng đòn bẩy giải quyết vấn đề thực tiễn.' },
+                { chapter: 'Điện', lesson: 'Hiện tượng nhiễm điện, Dòng điện, Đo I và U', yccd_nb: 'Nêu định nghĩa dòng điện, tác dụng dòng điện, đơn vị và dụng cụ đo I, U.', yccd_th: 'Vẽ sơ đồ mạch điện đơn giản gồm nguồn, điện trở, ampe kế, vôn kế.', yccd_vd: 'Tính I, U trong mạch nối tiếp, song song bằng định luật Ohm.' },
+                { chapter: 'Nhiệt', lesson: 'Năng lượng nhiệt, Dẫn nhiệt, Đối lưu, Bức xạ nhiệt', yccd_nb: 'Nêu khái niệm năng lượng nhiệt, nội năng; kể tên 3 cách truyền nhiệt.', yccd_th: 'Giải thích sơ lược dẫn nhiệt, đối lưu, bức xạ nhiệt.', yccd_vd: 'Giải thích hiện tượng thực tế về truyền nhiệt và sự nở vì nhiệt.' }
+            ],
+            '9': [
+                { chapter: 'Mở đầu', lesson: 'Mở đầu', yccd_nb: 'Nhận biết được một số dụng cụ và hóa chất sử dụng trong môn KHTN 9.', yccd_th: 'Trình bày được các bước viết và trình bày báo cáo.', yccd_vd: 'Làm được bài thuyết trình một vấn đề khoa học.' },
+                { chapter: 'Kim loại', lesson: 'Tính chất chung của kim loại', yccd_nb: 'Nêu được tính chất vật lí của kim loại.', yccd_th: 'Trình bày tính chất hóa học cơ bản của kim loại (tác dụng phi kim, nước, acid, muối).', yccd_vd: '' },
+                { chapter: 'Kim loại', lesson: 'Dãy hoạt động hoá học', yccd_nb: 'Nêu dãy hoạt động hóa học (K, Na, Ca, Mg, Al, Zn, Fe, Pb, H, Cu, Ag, Au) và ý nghĩa.', yccd_th: 'Mô tả thí nghiệm kim loại tác dụng với nước, HCl.', yccd_vd: '' },
+                { chapter: 'Kim loại', lesson: 'Tách kim loại và việc sử dụng hợp kim', yccd_nb: 'Nêu phương pháp tách kim loại, khái niệm hợp kim và hợp kim phổ biến.', yccd_th: 'Trình bày quá trình tách Fe, Al, Zn và sản xuất gang, thép.', yccd_vd: '' },
+                { chapter: 'Chất hữu cơ & Hydrocarbon', lesson: 'Giới thiệu chất hữu cơ, Alkane, Alkene', yccd_nb: 'Nêu khái niệm hợp chất hữu cơ, hydrocarbon, alkane, alkene.', yccd_th: 'Phân biệt chất vô cơ/hữu cơ; viết CTCT, PTHH cháy butane và phản ứng ethylene.', yccd_vd: '' },
+                { chapter: 'Năng lượng cơ học', lesson: 'Động năng, Thế năng, Cơ năng, Công và công suất', yccd_nb: 'Viết biểu thức động năng, thế năng; nêu cơ năng = Wđ + Wt; đơn vị công và công suất.', yccd_th: 'Phân tích ví dụ về công cơ học và công suất.', yccd_vd: 'Vận dụng công thức tính động năng, thế năng, công và công suất.' },
+                { chapter: 'Ánh sáng', lesson: 'Khúc xạ, Lăng kính, Phản xạ toàn phần, Thấu kính, Kính lúp', yccd_nb: 'Nêu định nghĩa chiết suất, phát biểu định luật khúc xạ; các khái niệm quang tâm, tiêu điểm, tiêu cự.', yccd_th: 'Giải thích tán sắc, nguyên lí thấu kính và cấu tạo kính lúp.', yccd_vd: 'Vận dụng định luật khúc xạ, phản xạ toàn phần và vẽ ảnh qua thấu kính.' },
+                { chapter: 'Điện', lesson: 'Điện trở, Định luật Ohm, Đoạn mạch nối tiếp & song song', yccd_nb: 'Phát biểu định luật Ohm, viết công thức I = U/R; công thức điện trở tương đương nối tiếp, song song.', yccd_th: 'Thực hiện thí nghiệm xây dựng định luật Ohm và lắp mạch đo I.', yccd_vd: 'Tính điện trở dây dẫn, R tương đương, I, U trong mạch nối tiếp, song song.' },
+                { chapter: 'Di truyền học', lesson: 'Mendel, Nucleic acid (DNA, RNA), Tái bản, Phiên mã, Dịch mã', yccd_nb: 'Nêu khái niệm di truyền, biến dị, gene, nucleic acid, mã di truyền.', yccd_th: 'Mô tả cấu trúc xoắn kép DNA, nguyên tắc bổ sung, tái bản, phiên mã, dịch mã.', yccd_vd: 'Giải thích cơ sở đa dạng tính trạng từ gene đến tính trạng.' }
+            ]
         };
 
-        // ================= SAVED PROFILES MANAGEMENT =================
+        // Tự động áp dụng YCCĐ chuẩn của Bộ môn KHTN (lớp 6, 7, 8, 9) vào danh sách bài học hiện tại
+        function applyStandardKhtnSpec() {
+            const grade = document.getElementById('meta-grade')?.value || '9';
+            const stdList = STANDARD_KHTN_SPEC_DB[grade];
+            if (!stdList) {
+                showToast('Vui lòng chọn Khối lớp 6, 7, 8 hoặc 9 để nạp Đặc tả chuẩn Bộ KHTN!', 'warning');
+                return;
+            }
+            if (appState.topics.length === 0) {
+                // Nếu danh sách đang trống, nạp thẳng toàn bộ danh mục bài học chuẩn của khối đó
+                appState.topics = stdList.map((item, idx) => ({
+                    id: `std_${grade}_${idx}`,
+                    selected: true,
+                    subSubject: 'KHTN ' + grade,
+                    chapter: item.chapter,
+                    lesson: item.lesson,
+                    halfTerm: idx < Math.ceil(stdList.length / 2) ? 'first' : 'second',
+                    periods: 2,
+                    yccd_nb: item.yccd_nb,
+                    yccd_th: item.yccd_th,
+                    yccd_vd: item.yccd_vd,
+                    counts: { p1_nb: 0, p1_th: 0, p1_vd: 0, p2_nb: 0, p2_th: 0, p2_vd: 0, p3_nb: 0, p3_th: 0, p3_vd: 0, p4_nb: 0, p4_th: 0, p4_vd: 0 }
+                }));
+                renderTopicsTable();
+                showToast(`Đã nạp trọn bộ ${stdList.length} bài học chuẩn Đặc tả KHTN ${grade}!`, 'success');
+                return;
+            }
+
+            // Nếu đã có danh sách bài học (từ PL3), đối chiếu và điền YCCĐ chuẩn vào đúng từng bài
+            let matched = 0;
+            appState.topics.forEach(t => {
+                const tNorm = String(t.lesson || '').toLowerCase().replace(/^(bài\s*\d+[\.\:\-]?\s*|\d+[\.\)]\s*)/i, '').trim();
+                const hit = stdList.find(s => {
+                    const sNorm = s.lesson.toLowerCase().replace(/^(bài\s*\d+[\.\:\-]?\s*|\d+[\.\)]\s*)/i, '').trim();
+                    return tNorm && sNorm && (tNorm.includes(sNorm) || sNorm.includes(tNorm));
+                });
+                if (hit) {
+                    if (hit.yccd_nb) t.yccd_nb = hit.yccd_nb;
+                    if (hit.yccd_th) t.yccd_th = hit.yccd_th;
+                    if (hit.yccd_vd) t.yccd_vd = hit.yccd_vd;
+                    matched++;
+                }
+            });
+            renderTopicsTable();
+            if (appState.currentStep === 2) renderSpecTable();
+            showToast(`Đã đối chiếu và cập nhật YCCĐ chuẩn KHTN ${grade} cho ${matched}/${appState.topics.length} bài học!`, 'success');
+        }
+
+        // ================= QUẢN LÝ HỒ SƠ ĐÃ LƯU =================
         const SAVED_PROFILES_STORAGE_KEY = 'saved_profiles_7991_v1';
 
         function getSavedProfiles() {
@@ -1086,7 +1189,7 @@
             }, 3500);
         }
 
-        // ================= API CONFIG =================
+        // ================= CẤU HÌNH API GEMINI =================
         function toggleApiModal(show) {
             const modal = document.getElementById('api-modal');
             if (show) {
@@ -1124,13 +1227,13 @@
             }
         }
 
-        // ================= NAVIGATION STEPPER =================
+        // ================= ĐIỀU HƯỚNG 4 BƯỚC =================
         function goToStep(stepNum) {
             appState.currentStep = stepNum;
             document.querySelectorAll('.step-section').forEach(sec => sec.classList.add('hidden'));
             document.getElementById(`step-${stepNum}`).classList.remove('hidden');
 
-            // Update tab styles
+            // Cập nhật giao diện các thẻ bước
             for (let i = 1; i <= 4; i++) {
                 const tab = document.getElementById(`tab-step-${i}`);
                 const badge = tab.querySelector('span');
@@ -1155,7 +1258,7 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // ================= STEP 1: PL3 INPUT & PARSER =================
+        // ================= BƯỚC 1: NHẬP PL3 & BÓC TÁCH DỮ LIỆU =================
         function getLevelRatios() {
             const nb = Math.max(0, Number(document.getElementById('ratio-nb')?.value ?? 40));
             const th = Math.max(0, Number(document.getElementById('ratio-th')?.value ?? 30));
@@ -1710,10 +1813,16 @@
                             chapText = cells[1] || lastChapter;
                             lessonText = cells[2] || '';
                             yccdText = cells[3] || '';
-                        } else if (!isFirstColIndex && cells.length >= 14) {
+                        } else if (!isFirstColIndex && cells.length >= 15) {
+                            // Bảng đặc tả đầy đủ không có cột TT: Chương | Nội dung | YCCĐ | 12 cột câu hỏi
                             chapText = cells[0] || lastChapter;
                             lessonText = cells[1] || '';
-                            yccdText = '';
+                            yccdText = cells[2] || '';
+                        } else if (!isFirstColIndex && cells.length >= 14) {
+                            // Hàng gộp dòng (rowspan) cột Chương/TT: Nội dung | YCCĐ | 12 cột câu hỏi
+                            chapText = lastChapter;
+                            lessonText = cells[0] || '';
+                            yccdText = cells[1] || '';
                         } else if (!isFirstColIndex && cells.length >= 3) {
                             chapText = lastChapter;
                             lessonText = cells[0] || '';
@@ -1780,33 +1889,28 @@
                 });
                         if (parsedTopics.length > 0) {
                     const filteredParsed = parsedTopics.filter(t => !isNonExamInstructionalTopic(t.chapter, t.lesson));
-                    const hasExistingPL3 = appState.topics.length > 0 && appState.pl3RawTexts.some(t => t && t.trim().length > 0);
-                    if (hasExistingPL3) {
-                        // Giữ nguyên danh sách đơn vị kiến thức & số tiết của PL3 cho Ma trận, chỉ bổ sung đầy đủ YCCĐ từ Đặc tả vào Bản đặc tả
-                        let matchedCount = 0;
-                        appState.topics.forEach(t => {
-                            const tNorm = t.lesson.toLowerCase().replace(/^bài\s*\d+[\.\:\-]?\s*/i, '').trim();
-                            const found = filteredParsed.find(sp => {
-                                const sNorm = sp.lesson.toLowerCase().replace(/^bài\s*\d+[\.\:\-]?\s*/i, '').trim();
+                    // Ưu tiên lấy trực tiếp nội dung, chủ đề và YCCĐ từ Bản đặc tả chuẩn của Bộ để lập Ma trận
+                    // Nếu đã nạp PL3 trước đó thì chỉ đối chiếu để mượn lại Số tiết và Giai đoạn (nửa đầu/nửa sau kỳ)
+                    const oldTopics = Array.isArray(appState.topics) ? appState.topics : [];
+                    if (oldTopics.length > 0) {
+                        filteredParsed.forEach(sp => {
+                            const sNorm = sp.lesson.toLowerCase().replace(/^bài\s*\d+[\.\:\-]?\s*/i, '').trim();
+                            const matchedOld = oldTopics.find(t => {
+                                const tNorm = t.lesson.toLowerCase().replace(/^bài\s*\d+[\.\:\-]?\s*/i, '').trim();
                                 return sNorm && tNorm && (sNorm.includes(tNorm) || tNorm.includes(sNorm));
                             });
-                            if (found) {
-                                if (found.yccd_nb) t.yccd_nb = found.yccd_nb;
-                                if (found.yccd_th) t.yccd_th = found.yccd_th;
-                                if (found.yccd_vd) t.yccd_vd = found.yccd_vd;
-                                matchedCount++;
+                            if (matchedOld) {
+                                if (matchedOld.periods) sp.periods = matchedOld.periods;
+                                if (matchedOld.halfTerm) sp.halfTerm = matchedOld.halfTerm;
+                                if (matchedOld.subSubject && sp.subSubject === 'KHTN') sp.subSubject = matchedOld.subSubject;
                             }
                         });
-                        renderTopicsTable();
-                        if (statusEl) statusEl.textContent = `✓ Đã nạp YCCĐ Đặc tả cho ${matchedCount}/${appState.topics.length} bài PL3: ${file.name}`;
-                        showToast(`Giữ nguyên nội dung Ma trận theo PL3 và đã bổ sung đầy đủ YCCĐ vào Bản đặc tả!`, 'success');
-                    } else {
-                        appState.topics = filteredParsed;
-                        appState.questions = [];
-                        renderTopicsTable();
-                        if (statusEl) statusEl.textContent = `✓ Đã nạp Đặc tả (${filteredParsed.length} bài học, đã lọc tiết Ôn tập/STEM/Kiểm tra): ${file.name}`;
-                        showToast(`Đã nạp ${filteredParsed.length} đơn vị kiến thức (tự động bỏ tiết Ôn tập, STEM, Kiểm tra)!`, 'success');
                     }
+                    appState.topics = filteredParsed;
+                    appState.questions = [];
+                    renderTopicsTable();
+                    if (statusEl) statusEl.textContent = `✓ Đã ưu tiên Bản đặc tả chuẩn (${filteredParsed.length} bài học): ${file.name}`;
+                    showToast(`Đã ưu tiên lấy ${filteredParsed.length} bài học từ Bản đặc tả chuẩn của Bộ để lập Ma trận!`, 'success');
                 } else if (appState.apiKey && rawRes.value) {
                     appState.pl3RawTexts = [rawRes.value, '', ''];
                     appState.topics = [];
@@ -1977,7 +2081,7 @@
                         : `Đặt "halfTerm": "first" cho các bài học.`;
 
                     const prompt = `Bạn là chuyên gia giáo dục phổ thông Việt Nam (CT GDPT 2018). Hãy bóc tách nội dung Kế hoạch dạy học (Phụ lục 3) sau đây trong phạm vi từ tuần ${weekFrom} đến tuần ${weekTo}. ${termInstruction}
-QUY TẮC BẮT BUỘC: Loại bỏ hoàn toàn và KHÔNG đưa vào kết quả các tiết "Ôn tập", "Hoạt động STEM / Bài học STEM / STEM liên môn", và các tiết "Kiểm tra (giữa kỳ, cuối kỳ, học kỳ, thường xuyên)". Chỉ giữ lại các bài học cung cấp kiến thức mới.
+QUY TẮC BẮT BUỘC: Loại bỏ hoàn toàn và KHÔNG đưa vào kết quả các tiết "Ôn tập", "Hoạt động STEM / Bài học STEM / STEM liên môn", các tiết "Kiểm tra (giữa kỳ, cuối kỳ, học kỳ, thường xuyên)", VÀ các dòng chỉ là mã Năng lực số / chỉ báo NLS (ví dụ: TC1a, TC1b, TC2a, NC1a, CB1a, NLS...). Chỉ giữ lại các bài học cung cấp kiến thức mới.
 CHỈ TRẢ VỀ DUY NHẤT MỘT MẢNG JSON HỢP LỆ (không chào hỏi, không giải thích, không bọc markdown \`\`\`json):
 [
   {
@@ -2023,7 +2127,7 @@ Dữ liệu đầu vào:\n${combinedText}`;
                     }
                 }
                 {
-                    // Fallback rule-based parser when no API key is set or AI returns non-JSON
+                    // Bộ bóc tách theo quy tắc dự phòng khi chưa nhập API Key hoặc AI trả về văn bản thường
                     const lines = combinedText.split('\n').map(l => l.trim()).filter(l => l.length > 5);
                     let curSub = 'Chung';
                     let curChap = 'Chủ đề kiểm tra';
@@ -2141,347 +2245,58 @@ Dữ liệu đầu vào:\n${combinedText}`;
             showToast('Đã xóa toàn bộ đơn vị kiến thức cũ!', 'info');
         }
 
-        function isNonExamInstructionalTopic(chapter, lesson) {
-            const text = `${chapter || ''} ${lesson || ''}`.toLowerCase();
-            return /(?:ôn\s*tập|hoạt\s*động\s*stem|bài\s*học\s*stem|\bstem\b|kiểm\s*tra\s*(?:giữa|cuối|học\s*kỳ|học\s*kì|thường\s*xuyên|định\s*kỳ|định\s*kì))/i.test(text);
-        }
-
-        function addTopicRow() {
-            const cfg = getTermSplitConfig();
-            appState.topics.push({
-                id: 't_new_' + Date.now(),
-                selected: true,
-                subSubject: 'Phân môn',
-                chapter: 'Chủ đề mới',
-                lesson: 'Tên bài học mới',
-                halfTerm: cfg.isFinal ? 'second' : 'first',
-                periods: 2,
-                yccd_nb: 'Nêu được khái niệm cơ bản.',
-                yccd_th: 'Giải thích được hiện tượng/quy luật.',
-                yccd_vd: 'Vận dụng giải quyết bài tập thực tế.',
-                counts: { p1_nb: 1, p1_th: 0, p1_vd: 0, p2_nb: 0, p2_th: 0, p2_vd: 0, p3_nb: 0, p3_th: 0, p3_vd: 0, p4_nb: 0, p4_th: 0, p4_vd: 0 }
-            });
-            renderTopicsTable();
-        }
-
-        function removeTopicRow(idx) {
-            appState.topics.splice(idx, 1);
-            renderTopicsTable();
-        }
-
-        // ================= STEP 2: MATRIX & SPECIFICATION SYNC =================
-        function getPointWeights() {
-            return {
-                p1: parseFloat(document.getElementById('pts-p1')?.value) || 0.25,
-                p2: parseFloat(document.getElementById('pts-p2')?.value) || 0.25,
-                p3: parseFloat(document.getElementById('pts-p3')?.value) || 0.5,
-                p4: parseFloat(document.getElementById('pts-p4')?.value) || 0.5
-            };
-        }
-
-        function formatCommaNum(num, decimals = 2) {
-            return Number(num).toFixed(decimals).replace('.', ',');
-        }
-
-        function computeChapterRowspans(topics) {
-            const spans = new Array(topics.length).fill(0);
-            let i = 0;
-            while (i < topics.length) {
-                let count = 1;
-                while (i + count < topics.length && topics[i + count].chapter.trim() === topics[i].chapter.trim()) {
-                    count++;
-                }
-                spans[i] = count;
-                i += count;
-            }
-            return spans;
-        }
-
-        function handleDragStart(event, part, level) {
-            appState.dragPayload = { part, level };
-            event.dataTransfer.effectAllowed = 'copy';
-        }
-
-        function handleDragOver(event) {
-            event.preventDefault();
-            event.currentTarget.classList.add('drop-zone-active');
-        }
-
-        function handleDragLeave(event) {
-            event.currentTarget.classList.remove('drop-zone-active');
-        }
-
-        function handleDropOnCell(event, topicId, cellKey) {
-            event.preventDefault();
-            event.currentTarget.classList.remove('drop-zone-active');
-            const topic = appState.topics.find(t => t.id === topicId);
-            if (!topic) return;
-
-            if (appState.dragPayload) {
-                const targetKey = `${appState.dragPayload.part}_${appState.dragPayload.level}`;
-                topic.counts[targetKey] = (topic.counts[targetKey] || 0) + 1;
-                appState.dragPayload = null;
-            } else {
-                topic.counts[cellKey] = (topic.counts[cellKey] || 0) + 1;
-            }
-            renderMatrixTable();
-        }
-
-        function updateCellCount(topicId, key, deltaOrVal, isDirect = false) {
-            const topic = appState.topics.find(t => t.id === topicId);
-            if (!topic) return;
-            if (isDirect) {
-                topic.counts[key] = Math.max(0, parseInt(deltaOrVal, 10) || 0);
-            } else {
-                topic.counts[key] = Math.max(0, (topic.counts[key] || 0) + deltaOrVal);
-            }
-            renderMatrixTable();
-        }
-
-        function resetMatrixCounts() {
-            appState.topics.forEach(t => {
-                Object.keys(t.counts).forEach(k => t.counts[k] = 0);
-            });
-            renderMatrixTable();
-            showToast('Đã đặt lại toàn bộ số câu trên Ma trận về 0.', 'info');
-        }
-
-        function autoDistributeMatrix() {
-            const active = appState.topics.filter(t => t.selected);
-            if (active.length === 0) {
-                showToast('Chưa có bài học nào được chọn ở Bước 1!', 'warning');
+        // Tự động dùng AI điền Yêu cầu cần đạt (Biết / Hiểu / Vận dụng) cho các bài đang bị trống
+        async function autoFillMissingYccd() {
+            const missing = appState.topics.filter(t => !String(t.yccd_nb || '').trim() && !String(t.yccd_th || '').trim() && !String(t.yccd_vd || '').trim());
+            if (missing.length === 0) {
+                showToast('Tất cả các bài học đều đã có Yêu cầu cần đạt!', 'info');
                 return;
             }
-            active.forEach(t => Object.keys(t.counts).forEach(k => t.counts[k] = 0));
-
-            const w = getPointWeights();
-            const cfg = getTermSplitConfig();
-            const subjType = document.getElementById('subject-type')?.value || '';
-            const noShortAnswer = ['CÔNG NGHỆ', 'GIÁO DỤC CÔNG DÂN', 'TIN HỌC'].includes(subjType);
-
-            let q1 = Math.max(0, parseInt(document.getElementById('target-cnt-p1')?.value, 10) || 0);
-            let p2Groups = Math.max(0, parseInt(document.getElementById('target-cnt-p2')?.value, 10) || 0);
-            let q3 = noShortAnswer ? 0 : Math.max(0, parseInt(document.getElementById('target-cnt-p3')?.value, 10) || 0);
-            let q4 = Math.max(0, parseInt(document.getElementById('target-cnt-p4')?.value, 10) || 0);
-
-            if (noShortAnswer && document.getElementById('target-cnt-p3')) {
-                document.getElementById('target-cnt-p3').value = 0;
-            }
-
-            let q2Raw = p2Groups * 4;
-            if (q1 + q2Raw + q3 + q4 === 0) {
-                showToast('Vui lòng nhập số câu cần phân bổ ở 4 khung Phần I - IV!', 'warning');
+            if (!appState.apiKey) {
+                showToast('Vui lòng nhập Gemini API Key trong "Cấu hình AI" để tự điền YCCĐ!', 'warning');
+                toggleApiModal(true);
                 return;
             }
 
-            // Ép chuẩn tổng điểm toàn đề phải đúng 10,00 điểm (tránh tình trạng 2.75 + 8.25 = 11.00đ)
-            let rawSumPts = Number((q1 * w.p1 + q2Raw * w.p2 + q3 * w.p3 + q4 * w.p4).toFixed(2));
-            if (Math.abs(rawSumPts - 10) > 0.01) {
-                let diff = Number((10 - rawSumPts).toFixed(2));
-                if (diff < 0) {
-                    // Giảm bớt số câu dư để tổng điểm tròn đúng 10.00đ
-                    while (diff < -0.001 && q4 > 0 && Math.abs(diff) >= w.p4 - 0.001) { q4--; diff = Number((diff + w.p4).toFixed(2)); }
-                    while (diff < -0.001 && q3 > 0 && Math.abs(diff) >= w.p3 - 0.001) { q3--; diff = Number((diff + w.p3).toFixed(2)); }
-                    while (diff < -0.001 && q1 > 0 && Math.abs(diff) >= w.p1 - 0.001) { q1--; diff = Number((diff + w.p1).toFixed(2)); }
-                    while (diff < -0.001 && p2Groups > 0 && Math.abs(diff) >= w.p2 * 4 - 0.001) { p2Groups--; diff = Number((diff + w.p2 * 4).toFixed(2)); }
-                } else {
-                    while (diff > 0.001 && diff >= w.p1 - 0.001) { q1++; diff = Number((diff - w.p1).toFixed(2)); }
-                    while (diff > 0.001 && diff >= w.p4 - 0.001) { q4++; diff = Number((diff - w.p4).toFixed(2)); }
-                }
-                q2Raw = p2Groups * 4;
-                if (document.getElementById('target-cnt-p1')) document.getElementById('target-cnt-p1').value = q1;
-                if (document.getElementById('target-cnt-p2')) document.getElementById('target-cnt-p2').value = p2Groups;
-                if (document.getElementById('target-cnt-p3')) document.getElementById('target-cnt-p3').value = q3;
-                if (document.getElementById('target-cnt-p4')) document.getElementById('target-cnt-p4').value = q4;
+            const btn = document.getElementById('btn-autofill-yccd');
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang điền YCCĐ...`;
             }
 
-            // Chuẩn hóa Phần II Đúng-Sai: mỗi câu mặc định 4 ý (2 Biết - 1 Hiểu - 1 Vận dụng)
-            const lr = getLevelRatios();
-            const p2Rem = 0;
-            const totalPtsTarget = Number((q1 * w.p1 + q2Raw * w.p2 + q3 * w.p3 + q4 * w.p4).toFixed(2));
-            const targetNbPts = Number((totalPtsTarget * (lr.nb / 100)).toFixed(2));
-            const targetThPts = Number((totalPtsTarget * (lr.th / 100)).toFixed(2));
+            try {
+                const subjGrade = document.getElementById('meta-subject-grade')?.value || 'KHTN';
+                const listText = missing.map((t, i) => `${i + 1}. [${t.subSubject} - ${t.chapter}] ${t.lesson}`).join('\n');
+                const prompt = `Bạn là chuyên gia CT GDPT 2018 môn ${subjGrade}. Hãy bổ sung Yêu cầu cần đạt (YCCĐ) ngắn gọn, chuẩn xác theo chương trình GDPT 2018 cho danh sách các bài học dưới đây.
+CHỈ TRẢ VỀ MẢNG JSON HỢP LỆ (không giải thích, không bọc markdown):
+[
+  { "index": 1, "yccd_nb": "...", "yccd_th": "...", "yccd_vd": "..." }
+]
+Danh sách bài học:\n${listText}`;
 
-            let remNbPts = Math.max(0, Number((targetNbPts - p2Groups * 2 * w.p2).toFixed(2)));
-            let remThPts = Math.max(0, Number((targetThPts - p2Groups * 1 * w.p2).toFixed(2)));
-
-            const p1Nb = Math.min(q1, Math.round(remNbPts / w.p1));
-            remNbPts = Math.max(0, Number((remNbPts - p1Nb * w.p1).toFixed(2)));
-            const p1Left = q1 - p1Nb;
-            const p1Th = Math.min(p1Left, Math.round(remThPts / w.p1));
-            remThPts = Math.max(0, Number((remThPts - p1Th * w.p1).toFixed(2)));
-            const p1Vd = p1Left - p1Th;
-
-            const p3Nb = Math.min(q3, Math.round(remNbPts / w.p3));
-            remNbPts = Math.max(0, Number((remNbPts - p3Nb * w.p3).toFixed(2)));
-            const p3Left = q3 - p3Nb;
-            const p3Th = Math.min(p3Left, Math.round(remThPts / w.p3));
-            remThPts = Math.max(0, Number((remThPts - p3Th * w.p3).toFixed(2)));
-            const p3Vd = p3Left - p3Th;
-
-            const p4Nb = Math.min(q4, Math.round(remNbPts / w.p4));
-            const p4Left = q4 - p4Nb;
-            let p4Th = Math.min(p4Left, Math.round(remThPts / w.p4));
-            let p4Vd = p4Left - p4Th;
-
-            const distributeField = (bucket, field, count) => {
-                if (count <= 0 || bucket.length === 0) return;
-                const sorted = [...bucket].sort((a, b) => (b.periods || 1) - (a.periods || 1));
-                for (let i = 0; i < count; i++) {
-                    const target = sorted[i % sorted.length];
-                    target.counts[field] = (target.counts[field] || 0) + 1;
+                const raw = await callGeminiAPI(prompt);
+                const arr = safeExtractJson(raw, 'array');
+                if (Array.isArray(arr)) {
+                    let filledCount = 0;
+                    arr.forEach(item => {
+                        const t = missing[(Number(item.index) || 0) - 1];
+                        if (!t) return;
+                        if (item.yccd_nb) t.yccd_nb = String(item.yccd_nb).trim();
+                        if (item.yccd_th) t.yccd_th = String(item.yccd_th).trim();
+                        if (item.yccd_vd) t.yccd_vd = String(item.yccd_vd).trim();
+                        filledCount++;
+                    });
+                    renderTopicsTable();
+                    if (appState.currentStep === 2) renderSpecTable();
+                    showToast(`Đã tự động điền YCCĐ cho ${filledCount}/${missing.length} bài học!`, 'success');
                 }
-            };
-
-            const firstHalfTopics = active.filter(t => (t.halfTerm || 'first') === 'first');
-            const secondHalfTopics = active.filter(t => t.halfTerm === 'second');
-
-            if (cfg.isFinal && firstHalfTopics.length > 0 && secondHalfTopics.length > 0) {
-                const targetFirstPts = Number((totalPtsTarget * cfg.firstHalfRatio).toFixed(2));
-                const sorted1 = [...firstHalfTopics].sort((a, b) => (b.periods || 1) - (a.periods || 1));
-                const sorted2 = [...secondHalfTopics].sort((a, b) => (b.periods || 1) - (a.periods || 1));
-
-                // Lập danh sách các gói câu hỏi cần phân bổ (nhóm Đúng-Sai 2-1-1 là 1 gói 4*w.p2 điểm; các câu khác là 1 câu đơn)
-                const units = [];
-                for (let g = 0; g < p2Groups; g++) {
-                    units.push({ type: 'p2_group', pts: Number((w.p2 * 4).toFixed(4)), prio: 2 });
-                }
-                if (p2Rem > 0) {
-                    units.push({ type: 'p2_rem', rem: p2Rem, pts: Number((w.p2 * p2Rem).toFixed(4)), prio: 2 });
-                }
-                const addSingleUnits = (field, cnt, unitPts, prio) => {
-                    for (let i = 0; i < cnt; i++) units.push({ type: 'single', field, pts: unitPts, prio });
-                };
-                addSingleUnits('p1_nb', p1Nb, w.p1, 1);
-                addSingleUnits('p1_th', p1Th, w.p1, 2);
-                addSingleUnits('p1_vd', p1Vd, w.p1, 3);
-                addSingleUnits('p3_nb', p3Nb, w.p3, 1);
-                addSingleUnits('p3_th', p3Th, w.p3, 2);
-                addSingleUnits('p3_vd', p3Vd, w.p3, 3);
-                addSingleUnits('p4_nb', p4Nb, w.p4, 1);
-                addSingleUnits('p4_th', p4Th, w.p4, 2);
-                addSingleUnits('p4_vd', p4Vd, w.p4, 3);
-
-                // Sắp xếp ưu tiên mức độ Biết -> Hiểu -> VD và quy hoạch động (subset-sum) để đạt CHÍNH XÁC tuyệt đối điểm Nửa đầu kỳ (ví dụ 2.50đ)
-                units.sort((a, b) => (a.prio - b.prio) || (a.pts - b.pts));
-                const scale = 100;
-                const targetScaled = Math.round(targetFirstPts * scale);
-                const maxScaled = Math.round(totalPtsTarget * scale);
-                const dp = new Array(maxScaled + 1).fill(null);
-                dp[0] = [];
-
-                units.forEach((u, uIdx) => {
-                    const uScaled = Math.round(u.pts * scale);
-                    for (let s = maxScaled; s >= uScaled; s--) {
-                        if (dp[s - uScaled] !== null && dp[s] === null) {
-                            dp[s] = [...dp[s - uScaled], uIdx];
-                        }
-                    }
-                });
-
-                let bestSum = 0;
-                let minDiff = Infinity;
-                for (let s = 0; s <= maxScaled; s++) {
-                    if (dp[s] !== null) {
-                        const diff = Math.abs(s - targetScaled);
-                        if (diff < minDiff) {
-                            minDiff = diff;
-                            bestSum = s;
-                        }
-                    }
-                }
-
-                const firstSet = new Set(dp[bestSum] || []);
-                let idx1 = 0, idx2 = 0;
-                units.forEach((u, uIdx) => {
-                    const isFirst = firstSet.has(uIdx);
-                    const targetTopic = isFirst
-                        ? sorted1[(idx1++) % sorted1.length]
-                        : sorted2[(idx2++) % sorted2.length];
-                    if (u.type === 'p2_group') {
-                        targetTopic.counts.p2_nb += 2;
-                        targetTopic.counts.p2_th += 1;
-                        targetTopic.counts.p2_vd += 1;
-                    } else if (u.type === 'p2_rem') {
-                        targetTopic.counts.p2_nb += Math.min(2, u.rem);
-                        if (u.rem === 3) targetTopic.counts.p2_th += 1;
-                    } else {
-                        targetTopic.counts[u.field] = (targetTopic.counts[u.field] || 0) + 1;
-                    }
-                });
-            } else {
-                distributeField(active, 'p1_nb', p1Nb);
-                distributeField(active, 'p1_th', p1Th);
-                distributeField(active, 'p1_vd', p1Vd);
-
-                const sortedAll = [...active].sort((a, b) => (b.periods || 1) - (a.periods || 1));
-                for (let g = 0; g < p2Groups; g++) {
-                    const t = sortedAll[g % sortedAll.length];
-                    t.counts.p2_nb += 2; t.counts.p2_th += 1; t.counts.p2_vd += 1;
-                }
-                if (p2Rem > 0) {
-                    const t = sortedAll[0];
-                    t.counts.p2_nb += Math.min(2, p2Rem);
-                    if (p2Rem === 3) t.counts.p2_th += 1;
-                }
-
-                distributeField(active, 'p3_nb', p3Nb);
-                distributeField(active, 'p3_th', p3Th);
-                distributeField(active, 'p3_vd', p3Vd);
-                distributeField(active, 'p4_nb', p4Nb);
-                distributeField(active, 'p4_th', p4Th);
-                distributeField(active, 'p4_vd', p4Vd);
-            }
-
-            renderMatrixTable(true);
-            showToast(`Đã phân bổ đúng ${q1} TN, ${p2Groups} câu Đ/S (${q2Raw} ý), ${q3} TLN, ${q4} TL (${totalPtsTarget.toFixed(2)} điểm)!`, 'success');
-        }
-
-        function recalculateMatrix() {
-            renderMatrixTable(false);
-        }
-
-        function updateLiveTargetSummary() {
-            const w = getPointWeights();
-            const q1 = Math.max(0, parseInt(document.getElementById('target-cnt-p1')?.value, 10) || 0);
-            const p2Groups = Math.max(0, parseInt(document.getElementById('target-cnt-p2')?.value, 10) || 0);
-            const q2 = p2Groups * 4;
-            const q3 = Math.max(0, parseInt(document.getElementById('target-cnt-p3')?.value, 10) || 0);
-            const q4 = Math.max(0, parseInt(document.getElementById('target-cnt-p4')?.value, 10) || 0);
-
-            const p1Pts = q1 * w.p1;
-            const p2Pts = q2 * w.p2;
-            const p3Pts = q3 * w.p3;
-            const p4Pts = q4 * w.p4;
-            const totalQ = q1 + q2 + q3 + q4;
-            const totalPts = p1Pts + p2Pts + p3Pts + p4Pts;
-
-            const b1 = document.getElementById('p1-summary-badge');
-            const b2 = document.getElementById('p2-summary-badge');
-            const b3 = document.getElementById('p3-summary-badge');
-            const b4 = document.getElementById('p4-summary-badge');
-            if (b1) b1.textContent = `${q1} câu (${p1Pts.toFixed(2)}đ)`;
-            if (b2) b2.textContent = `${p2Groups} câu / ${q2} ý (${p2Pts.toFixed(2)}đ)`;
-            if (b3) b3.textContent = `${q3} câu (${p3Pts.toFixed(2)}đ)`;
-            if (b4) b4.textContent = `${q4} câu (${p4Pts.toFixed(2)}đ)`;
-
-            const totQEl = document.getElementById('stat-total-questions');
-            const totPtsEl = document.getElementById('stat-total-points');
-            if (totQEl) totQEl.textContent = totalQ;
-            if (totPtsEl) {
-                totPtsEl.textContent = `${totalPts.toFixed(2)} đ`;
-                totPtsEl.className = `text-xl font-extrabold ${Math.abs(totalPts - 10) <= 0.01 ? 'text-emerald-600' : 'text-rose-600'}`;
-            }
-
-            const warnEl = document.getElementById('stat-warning');
-            if (warnEl) {
-                if (Math.abs(totalPts - 10) > 0.01) {
-                    const diff = totalPts - 10;
-                    warnEl.className = 'font-semibold text-rose-600';
-                    warnEl.textContent = `⚠ Cấu hình đang là ${totalPts.toFixed(2)}đ (${diff > 0 ? 'dư +' : 'thiếu '}${diff.toFixed(2)}đ so với 10,00đ)`;
-                } else {
-                    warnEl.className = 'font-semibold text-emerald-600';
-                    warnEl.textContent = `✓ Tổng cấu hình tròn đúng 10,00đ — bấm "Tự động phân bổ câu theo số tiết" để áp dụng`;
+            } catch (err) {
+                showToast('Lỗi tự điền YCCĐ: ' + err.message, 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
                 }
             }
         }
@@ -2755,13 +2570,25 @@ Dữ liệu đầu vào:\n${combinedText}`;
                 cells.p1_th = fmtRange(1, c.p1_th);
                 cells.p1_vd = fmtRange(1, c.p1_vd);
 
+                // Định dạng Phần II (Đúng – Sai) theo ký hiệu từng ý: C1a,b | C1c | C1d (không ghi số ý)
                 const p2Sum = (c.p2_nb || 0) + (c.p2_th || 0) + (c.p2_vd || 0);
                 if (p2Sum > 0) {
+                    const letters = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
                     const qLabel = `C${qCounter[2]}`;
                     qCounter[2] += Math.max(1, Math.round(p2Sum / 4));
-                    cells.p2_nb = c.p2_nb > 0 ? `${qLabel} (${c.p2_nb} ý)` : '';
-                    cells.p2_th = c.p2_th > 0 ? `${qLabel} (${c.p2_th} ý)` : '';
-                    cells.p2_vd = c.p2_vd > 0 ? `${qLabel} (${c.p2_vd} ý)` : '';
+                    let subIdx = 0;
+                    const fmtSubItems = (count) => {
+                        if (!count || count <= 0) return '';
+                        const picked = [];
+                        for (let k = 0; k < count; k++) {
+                            picked.push(letters[subIdx] || String(subIdx + 1));
+                            subIdx++;
+                        }
+                        return `${qLabel}${picked.join(',')}`;
+                    };
+                    cells.p2_nb = fmtSubItems(c.p2_nb);
+                    cells.p2_th = fmtSubItems(c.p2_th);
+                    cells.p2_vd = fmtSubItems(c.p2_vd);
                 } else {
                     cells.p2_nb = ''; cells.p2_th = ''; cells.p2_vd = '';
                 }
@@ -2885,6 +2712,9 @@ Dữ liệu đầu vào:\n${combinedText}`;
                 for (let i = 0; i < (c.p4_vd || 0); i++) pushQuestion(4, 'Vận dụng', t, t.yccd_vd, w.p4);
             });
 
+            // Sắp xếp lại danh sách câu hỏi theo đúng thứ tự Phần I -> II -> III -> IV và số câu tăng dần
+            newQuestions.sort((a, b) => (a.partNum - b.partNum) || (a.qNum - b.qNum));
+
             appState.questions = newQuestions;
             const countEl = document.getElementById('step3-q-count');
             if (countEl) countEl.textContent = newQuestions.length;
@@ -2908,9 +2738,11 @@ Dữ liệu đầu vào:\n${combinedText}`;
             if (!qListEl || !hdcListEl) return;
 
             const activeFilter = Number(appState.step3FilterPart || 0);
+            // Đảm bảo luôn hiển thị đúng thứ tự Phần I -> II -> III -> IV và Câu 1..n (tránh bị xen kẽ tiêu đề)
             const filteredItems = appState.questions
                 .map((q, idx) => ({ q, idx }))
-                .filter(item => activeFilter === 0 || item.q.partNum === activeFilter);
+                .filter(item => activeFilter === 0 || item.q.partNum === activeFilter)
+                .sort((a, b) => (a.q.partNum - b.q.partNum) || (a.q.qNum - b.q.qNum));
 
             if (filteredItems.length === 0) {
                 qListEl.innerHTML = `<div class="p-6 text-center text-slate-400 text-sm italic">Chưa có câu hỏi nào ở mục này. Vui lòng phân bổ số câu trên Ma trận ở Bước 2.</div>`;
@@ -2969,9 +2801,15 @@ Dữ liệu đầu vào:\n${combinedText}`;
                     lastPartLeft = q.partNum;
                     const partCount = appState.questions.filter(item => item.partNum === q.partNum).length;
                     sectionDivider = `
-                        <div class="sticky top-0 z-10 px-3 py-1.5 rounded-lg ${th.banner} text-xs font-bold uppercase tracking-wide flex items-center justify-between shadow-xs">
-                            <span>${partNames[q.partNum]}</span>
-                            <span class="text-[11px] opacity-90">${partCount} câu</span>
+                        <div class="sticky top-0 z-10 px-3 py-1.5 rounded-lg ${th.banner} text-xs font-bold uppercase tracking-wide flex flex-wrap items-center justify-between gap-2 shadow-xs">
+                            <div class="flex items-center gap-2">
+                                <span>${partNames[q.partNum]}</span>
+                                <span class="text-[11px] opacity-90 font-normal">${partCount} câu</span>
+                            </div>
+                            <button onclick="event.stopPropagation(); generatePartQuestions(${q.partNum})" id="btn-gen-part-${q.partNum}" class="px-2.5 py-1 rounded-md bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold normal-case transition flex items-center gap-1 cursor-pointer">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span>Sinh đề Phần ${q.partNum}</span>
+                            </button>
                         </div>
                     `;
                 }
@@ -3133,7 +2971,7 @@ Dữ liệu đầu vào:\n${combinedText}`;
                 const timer = setTimeout(() => {
                     const out = (transcribedText || accumulatedText).trim();
                     if (out) finish(null, out);
-                    else finish(new Error(`Timeout WebSocket (${modelName})`));
+                    else finish(new Error(`Quá thời gian chờ WebSocket (${modelName})`));
                 }, 20000);
 
                 try {
@@ -3149,7 +2987,7 @@ Dữ liệu đầu vào:\n${combinedText}`;
                         ? {
                             model: `models/${modelName}`,
                             systemInstruction: {
-                                parts: [{ text: 'You are a strict JSON data extraction engine. Output ONLY valid raw JSON matching the user schema. Never include greetings, commentary, or markdown.' }]
+                                parts: [{ text: 'Bạn là công cụ trích xuất dữ liệu JSON nghiêm ngặt. CHỈ xuất ra JSON hợp lệ, không chào hỏi, không giải thích, không bọc markdown.' }]
                             },
                             generationConfig: {
                                 responseModalities: ['AUDIO'],
@@ -3160,7 +2998,7 @@ Dữ liệu đầu vào:\n${combinedText}`;
                         : {
                             model: `models/${modelName}`,
                             systemInstruction: {
-                                parts: [{ text: 'You are a strict JSON data extraction engine. Output ONLY valid raw JSON matching the user schema. Never include greetings, commentary, or markdown.' }]
+                                parts: [{ text: 'Bạn là công cụ trích xuất dữ liệu JSON nghiêm ngặt. CHỈ xuất ra JSON hợp lệ, không chào hỏi, không giải thích, không bọc markdown.' }]
                             },
                             generationConfig: {
                                 responseModalities: ['TEXT'],
@@ -3324,6 +3162,8 @@ Hãy tạo 1 câu hỏi kiểm tra đáp ứng chính xác thông số sau:
 - Định dạng câu hỏi: ${partDesc}
 - Điểm số: ${q.points} điểm
 - Dùng ký hiệu LaTeX kẹp trong dấu $...$ cho công thức toán/lí/hóa nếu cần (chú ý trong chuỗi JSON phải viết hai dấu gạch chéo ngược \\\\frac, \\\\cdot, tuyệt đối không viết \\i hay \\s).
+${q.partNum === 3 ? '- QUY TẮC RIÊNG PHẦN III (CV 7991): Chỉ ra câu hỏi mức Hiểu hoặc Vận dụng. Đáp số TỐI ĐA 4 KÝ TỰ (số hoặc dấu phẩy, ví dụ: 2,17). Nếu kết quả tính ra có 5 chữ số trở lên (ví dụ P = 10000), hãy mã hóa câu hỏi yêu cầu tìm P/10 (hoặc đơn vị tương đương) để đáp số chỉ còn tối đa 4 chữ số.' : ''}
+${q.partNum === 4 ? '- QUY TẮC RIÊNG PHẦN IV (CV 7991): Chỉ ra câu hỏi mức Hiểu hoặc Vận dụng. Mặc định 0,5 điểm/ý; có thể chia 1 ý tự luận 0,5 điểm thành 2 ý nhỏ mỗi ý 0,25 điểm và ghi rõ biểu điểm từng ý trong phần hướng dẫn chấm.' : ''}
 
 Trả về duy nhất 1 đối tượng JSON hợp lệ trên 1 khối hoàn chỉnh (không bọc markdown, không xuống dòng thô trong chuỗi) theo cấu trúc:
 ${q.partNum === 1 ? '{"stem": "Nội dung câu hỏi", "options": ["Đáp án A", "Đáp án B", "Đáp án C", "Đáp án D"], "answer": "A", "explanation": "Giải thích ngắn gọn"}' : ''}
@@ -3355,7 +3195,7 @@ ${q.partNum === 4 ? '{"stem": "Đề bài tự luận", "answer": "Tóm tắt đ
         }
 
         function parsePlainTextQuestionFallback(rawText, q) {
-            // Loại bỏ các khối suy nghĩ tiếng Anh dạng **Title** ... trước khi phân tích văn bản
+            // Loại bỏ các khối suy nghĩ tiếng Anh dạng **Tiêu đề** ... trước khi phân tích văn bản
             const withoutThoughts = rawText
                 .replace(/\*\*[A-Z][^*\n]{4,80}\*\*[\s\S]*?(?=(?:\n\s*\{|\n\s*Câu\s*\d+|Đáp án|A[\.\)\:]|$))/g, '')
                 .trim();
@@ -3474,7 +3314,7 @@ ${q.partNum === 4 ? '{"stem": "Đề bài tự luận", "answer": "Tóm tắt đ
             if (!rawText || typeof rawText !== 'string') {
                 throw new Error('Phản hồi từ AI trống.');
             }
-            // Loại bỏ các đoạn suy nghĩ nháp tiếng Anh (**Heading**...) nếu model trả kèm
+            // Loại bỏ các đoạn suy nghĩ nháp tiếng Anh (**Tiêu đề**...) nếu mô hình trả kèm
             let cleaned = rawText
                 .replace(/\*\*[A-Z][^*\n]{4,80}\*\*[\s\S]*?(?=\n\s*[\{\[])/g, '')
                 .replace(/```json/gi, '')
@@ -3592,17 +3432,202 @@ ${q.partNum === 4 ? '{"stem": "Đề bài tự luận", "answer": "Tóm tắt đ
                         appState.questions[targetIdx] = { ...appState.questions[targetIdx], ...generated };
                     }
                 } catch (err) {
+                    const msg = String(err?.message || err || '');
+                    if (/API key not valid|API_KEY_INVALID|Vui lòng nhập Gemini API Key/i.test(msg)) {
+                        showToast('API Key không hợp lệ hoặc đã hết hạn. Vui lòng cập nhật lại trong "Cấu hình AI"!', 'error');
+                        btn.disabled = false;
+                        progressBox.classList.add('hidden');
+                        toggleApiModal(true);
+                        return;
+                    }
                     console.error(`Lỗi sinh câu ${q.qNum}:`, err);
                 }
             }
 
             renderStep3Workspace();
+
+            // Tự động tạo sinh luôn Đề & HDC dành cho HSKT từ Ma trận gốc sau khi xong đề thường
+            buildHSKTSkeletonFromMatrix();
+            const hsktTotal = appState.hsktQuestions.length;
+            for (let i = 0; i < hsktTotal; i++) {
+                const hq = appState.hsktQuestions[i];
+                const pct = Math.round(((i + 1) / hsktTotal) * 100);
+                progressText.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang sinh Đề HSKT: Phần ${hq.partNum} - Câu ${hq.qNum} (${i + 1}/${hsktTotal})...`;
+                progressPct.textContent = `${pct}%`;
+                progressBar.style.width = `${pct}%`;
+
+                try {
+                    const generatedHskt = await generateHSKTQuestionWithAI(hq);
+                    appState.hsktQuestions[i] = { ...appState.hsktQuestions[i], ...generatedHskt };
+                } catch (err) {
+                    const msg = String(err?.message || err || '');
+                    if (/API key not valid|API_KEY_INVALID|Vui lòng nhập Gemini API Key/i.test(msg)) {
+                        showToast('API Key không hợp lệ hoặc đã hết hạn. Vui lòng cập nhật lại trong "Cấu hình AI"!', 'error');
+                        btn.disabled = false;
+                        progressBox.classList.add('hidden');
+                        toggleApiModal(true);
+                        return;
+                    }
+                    console.error(`Lỗi sinh câu HSKT ${hq.qNum}:`, err);
+                }
+            }
+
             btn.disabled = false;
             setTimeout(() => progressBox.classList.add('hidden'), 1500);
-            showToast(`Đã hoàn thành tạo sinh ${total} câu hỏi và Hướng dẫn chấm!`, 'success');
+            showToast(`Đã hoàn thành tạo sinh cả Đề thường (${total} câu) và Đề HSKT (${hsktTotal} câu)!`, 'success');
         }
 
-        // ================= STEP 4: A4 PREVIEW & DOCX EXPORT =================
+        // Tạo sinh đề & hướng dẫn chấm riêng cho từng phần (1, 2, 3 hoặc 4)
+        async function generatePartQuestions(partNum) {
+            syncQuestionsSkeletonFromSpec();
+            const partQuestions = appState.questions.filter(q => q && q.partNum === partNum);
+            if (partQuestions.length === 0) {
+                showToast(`Phần ${partNum} hiện chưa có câu hỏi nào!`, 'warning');
+                return;
+            }
+            if (!appState.apiKey) {
+                showToast('Chưa nhập Gemini API Key! Vui lòng mở "Cấu hình AI" để thiết lập.', 'warning');
+                toggleApiModal(true);
+                return;
+            }
+
+            const btn = document.getElementById(`btn-gen-part-${partNum}`);
+            const progressBox = document.getElementById('gen-progress-box');
+            const progressBar = document.getElementById('gen-progress-bar');
+            const progressText = document.getElementById('gen-progress-text');
+            const progressPct = document.getElementById('gen-progress-pct');
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Đang sinh...</span>`;
+            }
+            if (progressBox) progressBox.classList.remove('hidden');
+
+            const total = partQuestions.length;
+            for (let i = 0; i < total; i++) {
+                const q = partQuestions[i];
+                const pct = Math.round(((i + 1) / total) * 100);
+                if (progressText) progressText.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang sinh Phần ${partNum} - Câu ${q.qNum} (${i + 1}/${total})...`;
+                if (progressPct) progressPct.textContent = `${pct}%`;
+                if (progressBar) progressBar.style.width = `${pct}%`;
+
+                try {
+                    const generated = await generateQuestionWithAI(q);
+                    const targetIdx = appState.questions.findIndex(item => item && item.partNum === q.partNum && item.qNum === q.qNum);
+                    if (targetIdx !== -1) {
+                        appState.questions[targetIdx] = { ...appState.questions[targetIdx], ...generated };
+                    }
+                } catch (err) {
+                    const msg = String(err?.message || err || '');
+                    if (/API key not valid|API_KEY_INVALID|Vui lòng nhập Gemini API Key/i.test(msg)) {
+                        showToast('API Key không hợp lệ hoặc đã hết hạn. Vui lòng cập nhật lại trong "Cấu hình AI"!', 'error');
+                        if (btn) btn.disabled = false;
+                        if (progressBox) progressBox.classList.add('hidden');
+                        toggleApiModal(true);
+                        return;
+                    }
+                    console.error(`Lỗi sinh Phần ${partNum} - Câu ${q.qNum}:`, err);
+                }
+            }
+
+            renderStep3Workspace();
+            setTimeout(() => { if (progressBox) progressBox.classList.add('hidden'); }, 1200);
+            showToast(`Đã hoàn thành tạo sinh ${total} câu cho Phần ${partNum}!`, 'success');
+        }
+
+        // ================= TẠO ĐỀ HSKT (TỪ MA TRẬN GỐC) =================
+        function buildHSKTSkeletonFromMatrix() {
+            syncQuestionsSkeletonFromSpec();
+            appState.hsktQuestions = appState.questions.map(q => ({
+                ...q,
+                level: q.level === 'Vận dụng' ? 'Thông hiểu (nhẹ)' : 'Nhận biết (cơ bản)',
+                stem: `[HSKT - ${q.lesson}] Câu hỏi ngắn gọn, trực quan, dễ hiểu.`,
+                answer: q.answer,
+                explanation: `Hướng dẫn chấm giảm nhẹ dành cho học sinh khuyết tật hòa nhập (chấm theo mức độ hoàn thành ý cơ bản).`,
+                options: Array.isArray(q.options) ? [...q.options] : undefined,
+                statements: Array.isArray(q.statements) ? q.statements.map(s => ({ ...s })) : undefined
+            }));
+        }
+
+        async function generateHSKTQuestionWithAI(q) {
+            const subjectGrade = document.getElementById('meta-subject-grade').value;
+            const partDesc = {
+                1: 'Trắc nghiệm nhiều lựa chọn (4 phương án A, B, C, D ngắn gọn, từ ngữ quen thuộc, dễ phân biệt)',
+                2: 'Trắc nghiệm Đúng/Sai (1 câu dẫn ngắn, 4 ý a), b), c), d) đơn giản, rõ nghĩa)',
+                3: 'Trắc nghiệm trả lời ngắn (Đáp án là 1 số rất đơn giản, dễ tính, tối đa 4 ký tự)',
+                4: 'Tự luận nhẹ nhàng (yêu cầu nêu/liệt kê/điền từ hoặc bài tính 1 bước đơn giản)'
+            }[q.partNum];
+
+            const prompt = `Bạn là giáo viên chuyên biệt biên soạn đề kiểm tra hòa nhập dành cho HỌC SINH KHUYẾT TẬT (HSKT) môn ${subjectGrade}, dựa trên ma trận đề gốc.
+Hãy tạo 1 câu hỏi CỰC KỲ NGẮN GỌN, DỄ HIỂU, TRỰC QUAN, GIẢM NHẸ MỨC ĐỘ (chỉ ở mức Nhận biết hoặc Thông hiểu rất cơ bản, không đánh đố, không tính toán phức tạp):
+- Bài học: ${q.lesson}
+- Yêu cầu cần đạt gốc: ${q.yccd}
+- Định dạng: ${partDesc}
+- Điểm số: ${q.points} điểm
+- Trả về DUY NHẤT 1 đối tượng JSON hợp lệ (không bọc markdown):
+${q.partNum === 1 ? '{"stem": "Câu hỏi ngắn gọn", "options": ["Đáp án A", "Đáp án B", "Đáp án C", "Đáp án D"], "answer": "A", "explanation": "Giải thích ngắn gọn"}' : ''}
+${q.partNum === 2 ? '{"stem": "Đoạn dẫn ngắn gọn...", "statements": [{"label": "a)", "text": "..."}, {"label": "b)", "text": "..."}, {"label": "c)", "text": "..."}, {"label": "d)", "text": "..."}], "answer": "a) Đúng; b) Sai; c) Đúng; d) Sai", "explanation": "Giải thích đơn giản"}' : ''}
+${q.partNum === 3 ? '{"stem": "Bài toán 1 bước cực đơn giản", "answer": "5", "explanation": "Cách tính 1 bước"}' : ''}
+${q.partNum === 4 ? '{"stem": "Câu hỏi tự luận ngắn gọn (liệt kê/nêu lại kiến thức cơ bản)", "answer": "Đáp án ngắn gọn", "explanation": "Chấm thoáng theo ý cơ bản"}': ''}`;
+
+            const raw = await callGeminiAPI(prompt);
+            const parsed = safeExtractJson(raw, 'object');
+            return sanitizeQuestionObj(parsed, q.partNum);
+        }
+
+        async function generateHSKTExam() {
+            buildHSKTSkeletonFromMatrix();
+            if (appState.hsktQuestions.length === 0) {
+                showToast('Chưa có câu hỏi nào trong Ma trận gốc! Vui lòng phân bổ ở Bước 2 trước.', 'warning');
+                return;
+            }
+            if (!appState.apiKey) {
+                showToast('Đã khởi tạo khung Đề HSKT từ Ma trận gốc! Xem tại Bước 4 → mục "5. Đề & HDC HSKT".', 'info');
+                goToStep(4);
+                switchPreviewDoc('hskt');
+                return;
+            }
+
+            const btn = document.getElementById('btn-generate-hskt');
+            const progressBox = document.getElementById('gen-progress-box');
+            const progressBar = document.getElementById('gen-progress-bar');
+            const progressText = document.getElementById('gen-progress-text');
+            const progressPct = document.getElementById('gen-progress-pct');
+
+            if (btn) btn.disabled = true;
+            if (progressBox) progressBox.classList.remove('hidden');
+
+            const total = appState.hsktQuestions.length;
+            for (let i = 0; i < total; i++) {
+                const q = appState.hsktQuestions[i];
+                const pct = Math.round(((i + 1) / total) * 100);
+                if (progressText) progressText.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tạo Đề HSKT: Phần ${q.partNum} - Câu ${q.qNum}...`;
+                if (progressPct) progressPct.textContent = `${pct}%`;
+                if (progressBar) progressBar.style.width = `${pct}%`;
+                try {
+                    const generated = await generateHSKTQuestionWithAI(q);
+                    appState.hsktQuestions[i] = { ...appState.hsktQuestions[i], ...generated };
+                } catch (err) {
+                    const msg = String(err?.message || err || '');
+                    if (/API key not valid|API_KEY_INVALID|Vui lòng nhập Gemini API Key/i.test(msg)) {
+                        showToast('API Key không hợp lệ hoặc đã hết hạn. Vui lòng cập nhật lại trong "Cấu hình AI"!', 'error');
+                        if (btn) btn.disabled = false;
+                        if (progressBox) progressBox.classList.add('hidden');
+                        toggleApiModal(true);
+                        return;
+                    }
+                    console.error(`Lỗi sinh câu HSKT ${q.qNum}:`, err);
+                }
+            }
+
+            if (btn) btn.disabled = false;
+            setTimeout(() => { if (progressBox) progressBox.classList.add('hidden'); }, 1200);
+            showToast(`Đã tạo xong Đề & HDC dành cho HSKT (${total} câu) từ Ma trận gốc!`, 'success');
+            goToStep(4);
+            switchPreviewDoc('hskt');
+        }
+
+        // ================= BƯỚC 4: XEM TRƯỚC A4 & XUẤT WORD (.DOCX) =================
         function switchPreviewDoc(mode) {
             document.querySelectorAll('.prev-doc-btn').forEach(btn => {
                 btn.className = 'prev-doc-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50';
@@ -4044,6 +4069,183 @@ ${q.partNum === 4 ? '{"stem": "Đề bài tự luận", "answer": "Tóm tắt đ
                 `;
             }
 
+            // 5. ĐỀ & HDC DÀNH CHO HSKT (TỪ MA TRẬN GỐC) - hiển thị cả khi xem riêng mục 5 hoặc khi xem toàn bộ sau đề chính
+            if (mode === 'all' || mode === 'hskt') {
+                if (!appState.hsktQuestions || appState.hsktQuestions.length === 0) {
+                    buildHSKTSkeletonFromMatrix();
+                }
+                const hList = appState.hsktQuestions || [];
+                const partTitles = {
+                    1: 'PHẦN I. Trắc nghiệm nhiều phương án lựa chọn (chọn 1 đáp án đúng).',
+                    2: 'PHẦN II. Trắc nghiệm Đúng – Sai.',
+                    3: 'PHẦN III. Trắc nghiệm trả lời ngắn.',
+                    4: 'PHẦN IV. Tự luận (giảm nhẹ).'
+                };
+                let hsktBody = '';
+                [1, 2, 3, 4].forEach(pNum => {
+                    const qs = hList.filter(q => q.partNum === pNum);
+                    if (qs.length === 0) return;
+                    hsktBody += `<p class="font-bold mt-3 mb-1.5 text-[12pt]">${partTitles[pNum]}</p>`;
+                    qs.forEach(q => {
+                        hsktBody += `<div class="mb-2 text-[12pt]"><b>Câu ${q.qNum}:</b> ${escapeHtml(q.stem)}`;
+                        if (pNum === 1 && q.options) {
+                            const lbs = ['A', 'B', 'C', 'D'];
+                            hsktBody += `<div class="grid grid-cols-2 gap-1 pl-4 mt-1">${q.options.map((o, i) => `<div><b>${lbs[i]}.</b> ${escapeHtml(stripOptionPrefix(o))}</div>`).join('')}</div>`;
+                        } else if (pNum === 2 && q.statements) {
+                            hsktBody += `<div class="pl-4 mt-1">${q.statements.map(s => `<div><b>${s.label}</b> ${escapeHtml(stripStatementPrefix(s.text))}</div>`).join('')}</div>`;
+                        }
+                        hsktBody += `</div>`;
+                    });
+                });
+
+                const hp1Qs = hList.filter(q => q.partNum === 1);
+                const hp2Qs = hList.filter(q => q.partNum === 2);
+                const hp3Qs = hList.filter(q => q.partNum === 3);
+                const hp4Qs = hList.filter(q => q.partNum === 4);
+                const wPtsH = getPointWeights();
+                let hsktHdcSectionsHtml = '';
+
+                if (hp1Qs.length > 0) {
+                    const p1Tot = hp1Qs.reduce((s, q) => s + (Number(q.points) || 0), 0);
+                    hsktHdcSectionsHtml += `
+                        <div class="mb-4">
+                            <p class="font-bold text-[11.5pt] mb-1">PHẦN I. Trắc nghiệm nhiều phương án lựa chọn (${formatCommaNum(p1Tot, 2)} điểm) – Mỗi câu đúng được ${formatCommaNum(wPtsH.p1, 2)} điểm.</p>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th class="w-20">Câu</th>
+                                        ${hp1Qs.map(q => `<th>${q.qNum}</th>`).join('')}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="text-center font-bold">Đáp án</td>
+                                        ${hp1Qs.map(q => `<td class="text-center font-bold">${escapeHtml(String(q.answer || '').trim())}</td>`).join('')}
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                }
+
+                if (hp2Qs.length > 0) {
+                    const p2Tot = hp2Qs.reduce((s, q) => s + (Number(q.points) || 0), 0);
+                    const parseHsktP2 = (ansStr) => {
+                        const s = String(ansStr || '');
+                        return ['a', 'b', 'c', 'd'].map(l => {
+                            const m = s.match(new RegExp(`${l}\\)\\s*(Đúng|Sai|Đ|S)`, 'i'));
+                            if (!m) return '-';
+                            return /^đ/i.test(m[1]) ? 'Đúng' : 'Sai';
+                        });
+                    };
+                    hsktHdcSectionsHtml += `
+                        <div class="mb-4">
+                            <p class="font-bold text-[11.5pt] mb-1">PHẦN II. Trắc nghiệm đúng sai (${formatCommaNum(p2Tot, 2)} điểm)</p>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th class="w-20">Câu</th>
+                                        <th>Ý a)</th>
+                                        <th>Ý b)</th>
+                                        <th>Ý c)</th>
+                                        <th>Ý d)</th>
+                                        <th class="w-24">Điểm tối đa</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${hp2Qs.map(q => {
+                                        const vals = parseHsktP2(q.answer);
+                                        return `<tr>
+                                            <td class="text-center font-bold">Câu ${q.qNum}</td>
+                                            <td class="text-center font-bold">${vals[0]}</td>
+                                            <td class="text-center font-bold">${vals[1]}</td>
+                                            <td class="text-center font-bold">${vals[2]}</td>
+                                            <td class="text-center font-bold">${vals[3]}</td>
+                                            <td class="text-center font-bold">${formatCommaNum(q.points, 2)}</td>
+                                        </tr>`;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                }
+
+                if (hp3Qs.length > 0) {
+                    const p3Tot = hp3Qs.reduce((s, q) => s + (Number(q.points) || 0), 0);
+                    hsktHdcSectionsHtml += `
+                        <div class="mb-4">
+                            <p class="font-bold text-[11.5pt] mb-1">PHẦN III. Trắc nghiệm trả lời ngắn (${formatCommaNum(p3Tot, 2)} điểm) – Mỗi câu đúng được ${formatCommaNum(wPtsH.p3, 2)} điểm.</p>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th class="w-20">Câu</th>
+                                        ${hp3Qs.map(q => `<th>Câu ${q.qNum}</th>`).join('')}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="text-center font-bold">Đáp án</td>
+                                        ${hp3Qs.map(q => `<td class="text-center font-bold">${escapeHtml(String(q.answer || '').trim())}</td>`).join('')}
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                }
+
+                if (hp4Qs.length > 0) {
+                    const p4Tot = hp4Qs.reduce((s, q) => s + (Number(q.points) || 0), 0);
+                    hsktHdcSectionsHtml += `
+                        <div class="mb-2">
+                            <p class="font-bold text-[11.5pt] mb-1">PHẦN IV. Tự luận (giảm nhẹ – ${formatCommaNum(p4Tot, 2)} điểm)</p>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th class="w-20">Câu</th>
+                                        <th>Đáp án & Hướng dẫn chấm chi tiết</th>
+                                        <th class="w-20">Điểm</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${hp4Qs.map(q => `
+                                        <tr>
+                                            <td class="text-center font-bold">Câu ${q.qNum}</td>
+                                            <td>
+                                                ${q.answer ? `<div><b>Đáp án:</b> ${escapeHtml(q.answer)}</div>` : ''}
+                                                <div class="text-[10.5pt] mt-0.5">${escapeHtml(q.explanation).replace(/\n/g, '<br>')}</div>
+                                            </td>
+                                            <td class="text-center font-bold">${formatCommaNum(q.points, 2)}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                }
+
+                html += `
+                    <div class="mb-8 ${mode === 'all' ? 'pt-6 mt-6 border-t-2 border-dashed border-slate-400' : ''}">
+                        <div class="flex justify-between text-[11pt] border-b border-black pb-2 mb-3">
+                            <div class="text-center">
+                                <div>TRƯỜNG THCS ..........................</div>
+                                <div class="font-bold">ĐỀ KIỂM TRA DÀNH CHO HSKT</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="font-bold">${escapeHtml(examName)}</div>
+                                <div>Môn: <b>${escapeHtml(subjectGrade)}</b> • Thời gian: <b>${escapeHtml(duration)} phút</b></div>
+                            </div>
+                        </div>
+                        <p class="italic text-[10.5pt] mb-2">(Đề được biên soạn dựa trên Ma trận gốc, điều chỉnh ngắn gọn và giảm nhẹ mức độ phù hợp với học sinh khuyết tật hòa nhập.)</p>
+                        ${hsktBody || '<p class="italic text-gray-500">Chưa có câu hỏi HSKT. Hãy bấm "Tạo đề HSKT (từ Ma trận gốc)" ở Bước 3.</p>'}
+                        <div class="text-center font-bold mt-4">--- HẾT ---</div>
+                    </div>
+                    <div>
+                        <h2 class="text-center font-bold text-[12.5pt] uppercase my-3">HƯỚNG DẪN CHẤM ĐỀ HSKT – MÔN ${escapeHtml(subjectGrade)}</h2>
+                        ${hsktHdcSectionsHtml || '<p class="italic text-gray-500">Chưa có dữ liệu hướng dẫn chấm HSKT.</p>'}
+                    </div>
+                `;
+            }
+
             container.innerHTML = html;
             if (window.renderMathInElement) {
                 renderMathInElement(container, {
@@ -4080,7 +4282,7 @@ ${q.partNum === 4 ? '{"stem": "Đề bài tự luận", "answer": "Tóm tắt đ
 
             const docChildren = [];
 
-            // Header Title
+            // Tiêu đề chính của tài liệu Word
             docChildren.push(
                 new Paragraph({
                     alignment: AlignmentType.CENTER,
@@ -4093,7 +4295,7 @@ ${q.partNum === 4 ? '{"stem": "Đề bài tự luận", "answer": "Tóm tắt đ
                 })
             );
 
-            // 1. Matrix & 2. Spec (if exportMode === 'all')
+            // 1. Ma trận & 2. Bản đặc tả (chỉ xuất khi chọn chế độ trọn bộ)
             if (exportMode === 'all') {
                 const { VerticalAlign } = window.docx;
                 const makeMatrixCell = (text, opts = {}) => new TableCell({
@@ -4553,6 +4755,202 @@ ${q.partNum === 4 ? '{"stem": "Đề bài tự luận", "answer": "Tóm tắt đ
                 }));
             }
 
+            // 5. Đề & Hướng dẫn chấm dành cho HSKT (thêm vào ngay sau đề chính khi xuất trọn bộ)
+            if (exportMode === 'all') {
+                if (!appState.hsktQuestions || appState.hsktQuestions.length === 0) {
+                    buildHSKTSkeletonFromMatrix();
+                }
+                const hListDoc = appState.hsktQuestions || [];
+                if (hListDoc.length > 0) {
+                    docChildren.push(
+                        new Paragraph({
+                            pageBreakBefore: true,
+                            alignment: AlignmentType.CENTER,
+                            children: [new TextRun({ text: `V. ĐỀ KIỂM TRA ${examName} (DÀNH CHO HSKT) - MÔN: ${subjectGrade}`, bold: true, font: 'Times New Roman', size: 26 })]
+                        }),
+                        new Paragraph({
+                            alignment: AlignmentType.CENTER,
+                            spacing: { after: 200 },
+                            children: [new TextRun({ text: `Thời gian làm bài: ${duration} phút (Biên soạn giảm nhẹ từ Ma trận gốc)`, italics: true, font: 'Times New Roman', size: 22 })]
+                        })
+                    );
+
+                    const hPartHeadings = {
+                        1: 'PHẦN I. Trắc nghiệm nhiều phương án lựa chọn.',
+                        2: 'PHẦN II. Trắc nghiệm Đúng – Sai.',
+                        3: 'PHẦN III. Trắc nghiệm trả lời ngắn.',
+                        4: 'PHẦN IV. Tự luận (giảm nhẹ).'
+                    };
+
+                    [1, 2, 3, 4].forEach(pNum => {
+                        const qs = hListDoc.filter(q => q.partNum === pNum);
+                        if (qs.length === 0) return;
+                        docChildren.push(new Paragraph({
+                            spacing: { before: 140, after: 80 },
+                            children: [new TextRun({ text: hPartHeadings[pNum], bold: true, font: 'Times New Roman', size: 24 })]
+                        }));
+                        qs.forEach(q => {
+                            docChildren.push(new Paragraph({
+                                spacing: { after: 60 },
+                                children: [
+                                    new TextRun({ text: `Câu ${q.qNum}: `, bold: true, font: 'Times New Roman', size: 24 }),
+                                    new TextRun({ text: q.stem, font: 'Times New Roman', size: 24 })
+                                ]
+                            }));
+                            if (pNum === 1 && q.options) {
+                                const lbs = ['A', 'B', 'C', 'D'];
+                                q.options.forEach((opt, i) => docChildren.push(new Paragraph({
+                                    indent: { left: 360 },
+                                    children: [
+                                        new TextRun({ text: `${lbs[i]}. `, bold: true, font: 'Times New Roman', size: 24 }),
+                                        new TextRun({ text: stripOptionPrefix(opt), font: 'Times New Roman', size: 24 })
+                                    ]
+                                })));
+                            } else if (pNum === 2 && q.statements) {
+                                q.statements.forEach(st => docChildren.push(new Paragraph({
+                                    indent: { left: 360 },
+                                    children: [
+                                        new TextRun({ text: `${st.label} `, bold: true, font: 'Times New Roman', size: 24 }),
+                                        new TextRun({ text: stripStatementPrefix(st.text), font: 'Times New Roman', size: 24 })
+                                    ]
+                                })));
+                            }
+                        });
+                    });
+
+                    docChildren.push(new Paragraph({
+                        spacing: { before: 240, after: 100 },
+                        children: [new TextRun({ text: 'HƯỚNG DẪN CHẤM ĐỀ HSKT', bold: true, font: 'Times New Roman', size: 26 })]
+                    }));
+
+                    const h1Doc = hListDoc.filter(q => q.partNum === 1);
+                    const h2Doc = hListDoc.filter(q => q.partNum === 2);
+                    const h3Doc = hListDoc.filter(q => q.partNum === 3);
+                    const h4Doc = hListDoc.filter(q => q.partNum === 4);
+
+                    if (h1Doc.length > 0) {
+                        const h1Sum = h1Doc.reduce((s, q) => s + (Number(q.points) || 0), 0);
+                        docChildren.push(new Paragraph({
+                            spacing: { before: 120, after: 80 },
+                            children: [new TextRun({ text: `PHẦN I. Trắc nghiệm nhiều phương án lựa chọn (${formatCommaNum(h1Sum, 2)} điểm) – Mỗi câu đúng được ${formatCommaNum(w.p1, 2)} điểm.`, bold: true, font: 'Times New Roman', size: 23 })]
+                        }));
+                        docChildren.push(new Table({
+                            width: { size: 100, type: WidthType.PERCENTAGE },
+                            rows: [
+                                new TableRow({
+                                    children: [
+                                        makeCell('Câu', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA' }),
+                                        ...h1Doc.map(q => makeCell(String(q.qNum), { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA' }))
+                                    ]
+                                }),
+                                new TableRow({
+                                    children: [
+                                        makeCell('Đáp án', { bold: true, align: AlignmentType.CENTER }),
+                                        ...h1Doc.map(q => makeCell(String(q.answer || '').trim(), { bold: true, align: AlignmentType.CENTER }))
+                                    ]
+                                })
+                            ]
+                        }));
+                    }
+
+                    if (h2Doc.length > 0) {
+                        const h2Sum = h2Doc.reduce((s, q) => s + (Number(q.points) || 0), 0);
+                        const parseH2 = (ansStr) => {
+                            const s = String(ansStr || '');
+                            return ['a', 'b', 'c', 'd'].map(l => {
+                                const m = s.match(new RegExp(`${l}\\)\\s*(Đúng|Sai|Đ|S)`, 'i'));
+                                if (!m) return '-';
+                                return /^đ/i.test(m[1]) ? 'Đúng' : 'Sai';
+                            });
+                        };
+                        docChildren.push(new Paragraph({
+                            spacing: { before: 160, after: 80 },
+                            children: [new TextRun({ text: `PHẦN II. Trắc nghiệm đúng sai (${formatCommaNum(h2Sum, 2)} điểm)`, bold: true, font: 'Times New Roman', size: 23 })]
+                        }));
+                        docChildren.push(new Table({
+                            width: { size: 100, type: WidthType.PERCENTAGE },
+                            rows: [
+                                new TableRow({
+                                    children: [
+                                        makeCell('Câu', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA', width: 16 }),
+                                        makeCell('Ý a)', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA', width: 17 }),
+                                        makeCell('Ý b)', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA', width: 17 }),
+                                        makeCell('Ý c)', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA', width: 17 }),
+                                        makeCell('Ý d)', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA', width: 17 }),
+                                        makeCell('Điểm tối đa', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA', width: 16 })
+                                    ]
+                                }),
+                                ...h2Doc.map(q => {
+                                    const vals = parseH2(q.answer);
+                                    return new TableRow({
+                                        children: [
+                                            makeCell(`Câu ${q.qNum}`, { bold: true, align: AlignmentType.CENTER }),
+                                            makeCell(vals[0], { bold: true, align: AlignmentType.CENTER }),
+                                            makeCell(vals[1], { bold: true, align: AlignmentType.CENTER }),
+                                            makeCell(vals[2], { bold: true, align: AlignmentType.CENTER }),
+                                            makeCell(vals[3], { bold: true, align: AlignmentType.CENTER }),
+                                            makeCell(`${formatCommaNum(q.points, 2)} đ`, { bold: true, align: AlignmentType.CENTER })
+                                        ]
+                                    });
+                                })
+                            ]
+                        }));
+                    }
+
+                    if (h3Doc.length > 0) {
+                        const h3Sum = h3Doc.reduce((s, q) => s + (Number(q.points) || 0), 0);
+                        docChildren.push(new Paragraph({
+                            spacing: { before: 160, after: 80 },
+                            children: [new TextRun({ text: `PHẦN III. Trắc nghiệm trả lời ngắn (${formatCommaNum(h3Sum, 2)} điểm) – Mỗi câu đúng được ${formatCommaNum(w.p3, 2)} điểm.`, bold: true, font: 'Times New Roman', size: 23 })]
+                        }));
+                        docChildren.push(new Table({
+                            width: { size: 100, type: WidthType.PERCENTAGE },
+                            rows: [
+                                new TableRow({
+                                    children: [
+                                        makeCell('Câu', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA' }),
+                                        ...h3Doc.map(q => makeCell(`Câu ${q.qNum}`, { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA' }))
+                                    ]
+                                }),
+                                new TableRow({
+                                    children: [
+                                        makeCell('Đáp án', { bold: true, align: AlignmentType.CENTER }),
+                                        ...h3Doc.map(q => makeCell(String(q.answer || '').trim(), { bold: true, align: AlignmentType.CENTER }))
+                                    ]
+                                })
+                            ]
+                        }));
+                    }
+
+                    if (h4Doc.length > 0) {
+                        const h4Sum = h4Doc.reduce((s, q) => s + (Number(q.points) || 0), 0);
+                        docChildren.push(new Paragraph({
+                            spacing: { before: 160, after: 80 },
+                            children: [new TextRun({ text: `PHẦN IV. Tự luận (giảm nhẹ – ${formatCommaNum(h4Sum, 2)} điểm)`, bold: true, font: 'Times New Roman', size: 23 })]
+                        }));
+                        docChildren.push(new Table({
+                            width: { size: 100, type: WidthType.PERCENTAGE },
+                            rows: [
+                                new TableRow({
+                                    children: [
+                                        makeCell('Câu', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA', width: 15 }),
+                                        makeCell('Đáp án & Hướng dẫn chấm chi tiết', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA', width: 70 }),
+                                        makeCell('Điểm', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA', width: 15 })
+                                    ]
+                                }),
+                                ...h4Doc.map(q => new TableRow({
+                                    children: [
+                                        makeCell(`Câu ${q.qNum}`, { bold: true, align: AlignmentType.CENTER }),
+                                        makeCell(`${q.answer ? `Đáp án: ${q.answer}\n` : ''}${q.explanation}`),
+                                        makeCell(`${formatCommaNum(q.points, 2)} đ`, { bold: true, align: AlignmentType.CENTER })
+                                    ]
+                                }))
+                            ]
+                        }));
+                    }
+                }
+            }
+
             const doc = new Document({
                 sections: [{ children: docChildren }]
             });
@@ -4568,6 +4966,226 @@ ${q.partNum === 4 ? '{"stem": "Đề bài tự luận", "answer": "Tóm tắt đ
             }
         }
 
+        async function exportHSKTDocx() {
+            if (!window.docx) {
+                showToast('Thư viện xuất Word đang tải, vui lòng thử lại sau giây lát!', 'warning');
+                return;
+            }
+            if (!appState.hsktQuestions || appState.hsktQuestions.length === 0) {
+                buildHSKTSkeletonFromMatrix();
+            }
+            const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType } = window.docx;
+            const examName = document.getElementById('meta-exam-name').value;
+            const subjectGrade = document.getElementById('meta-subject-grade').value;
+            const duration = document.getElementById('meta-duration').value;
+
+            const makeCell = (text, opts = {}) => new TableCell({
+                width: opts.width ? { size: opts.width, type: WidthType.PERCENTAGE } : undefined,
+                shading: opts.fill ? { fill: opts.fill } : undefined,
+                children: String(text).split('\n').map(line => new Paragraph({
+                    alignment: opts.align || AlignmentType.LEFT,
+                    children: [new TextRun({ text: line, bold: !!opts.bold, font: 'Times New Roman', size: 22 })]
+                }))
+            });
+
+            const docChildren = [
+                new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    children: [new TextRun({ text: `ĐỀ KIỂM TRA ${examName} (DÀNH CHO HSKT) - MÔN: ${subjectGrade}`, bold: true, font: 'Times New Roman', size: 26 })]
+                }),
+                new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { after: 200 },
+                    children: [new TextRun({ text: `Thời gian làm bài: ${duration} phút (Biên soạn giảm nhẹ từ Ma trận gốc)`, italics: true, font: 'Times New Roman', size: 22 })]
+                })
+            ];
+
+            const partHeadings = {
+                1: 'PHẦN I. Trắc nghiệm nhiều phương án lựa chọn.',
+                2: 'PHẦN II. Trắc nghiệm Đúng – Sai.',
+                3: 'PHẦN III. Trắc nghiệm trả lời ngắn.',
+                4: 'PHẦN IV. Tự luận (giảm nhẹ).'
+            };
+
+            [1, 2, 3, 4].forEach(pNum => {
+                const qs = appState.hsktQuestions.filter(q => q.partNum === pNum);
+                if (qs.length === 0) return;
+                docChildren.push(new Paragraph({
+                    spacing: { before: 140, after: 80 },
+                    children: [new TextRun({ text: partHeadings[pNum], bold: true, font: 'Times New Roman', size: 24 })]
+                }));
+                qs.forEach(q => {
+                    docChildren.push(new Paragraph({
+                        spacing: { after: 60 },
+                        children: [
+                            new TextRun({ text: `Câu ${q.qNum}: `, bold: true, font: 'Times New Roman', size: 24 }),
+                            new TextRun({ text: q.stem, font: 'Times New Roman', size: 24 })
+                        ]
+                    }));
+                    if (pNum === 1 && q.options) {
+                        const lbs = ['A', 'B', 'C', 'D'];
+                        q.options.forEach((opt, i) => docChildren.push(new Paragraph({
+                            indent: { left: 360 },
+                            children: [
+                                new TextRun({ text: `${lbs[i]}. `, bold: true, font: 'Times New Roman', size: 24 }),
+                                new TextRun({ text: stripOptionPrefix(opt), font: 'Times New Roman', size: 24 })
+                            ]
+                        })));
+                    } else if (pNum === 2 && q.statements) {
+                        q.statements.forEach(st => docChildren.push(new Paragraph({
+                            indent: { left: 360 },
+                            children: [
+                                new TextRun({ text: `${st.label} `, bold: true, font: 'Times New Roman', size: 24 }),
+                                new TextRun({ text: stripStatementPrefix(st.text), font: 'Times New Roman', size: 24 })
+                            ]
+                        })));
+                    }
+                });
+            });
+
+            docChildren.push(new Paragraph({
+                spacing: { before: 260, after: 100 },
+                children: [new TextRun({ text: 'HƯỚNG DẪN CHẤM ĐỀ HSKT', bold: true, font: 'Times New Roman', size: 26 })]
+            }));
+
+            const wHskt = getPointWeights();
+            const h1DocQs = appState.hsktQuestions.filter(q => q.partNum === 1);
+            const h2DocQs = appState.hsktQuestions.filter(q => q.partNum === 2);
+            const h3DocQs = appState.hsktQuestions.filter(q => q.partNum === 3);
+            const h4DocQs = appState.hsktQuestions.filter(q => q.partNum === 4);
+
+            if (h1DocQs.length > 0) {
+                const h1Sum = h1DocQs.reduce((s, q) => s + (Number(q.points) || 0), 0);
+                docChildren.push(new Paragraph({
+                    spacing: { before: 120, after: 80 },
+                    children: [new TextRun({ text: `PHẦN I. Trắc nghiệm nhiều phương án lựa chọn (${formatCommaNum(h1Sum, 2)} điểm) – Mỗi câu đúng được ${formatCommaNum(wHskt.p1, 2)} điểm.`, bold: true, font: 'Times New Roman', size: 23 })]
+                }));
+                docChildren.push(new Table({
+                    width: { size: 100, type: WidthType.PERCENTAGE },
+                    rows: [
+                        new TableRow({
+                            children: [
+                                makeCell('Câu', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA' }),
+                                ...h1DocQs.map(q => makeCell(String(q.qNum), { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA' }))
+                            ]
+                        }),
+                        new TableRow({
+                            children: [
+                                makeCell('Đáp án', { bold: true, align: AlignmentType.CENTER }),
+                                ...h1DocQs.map(q => makeCell(String(q.answer || '').trim(), { bold: true, align: AlignmentType.CENTER }))
+                            ]
+                        })
+                    ]
+                }));
+            }
+
+            if (h2DocQs.length > 0) {
+                const h2Sum = h2DocQs.reduce((s, q) => s + (Number(q.points) || 0), 0);
+                const parseH2Letters = (ansStr) => {
+                    const s = String(ansStr || '');
+                    return ['a', 'b', 'c', 'd'].map(l => {
+                        const m = s.match(new RegExp(`${l}\\)\\s*(Đúng|Sai|Đ|S)`, 'i'));
+                        if (!m) return '-';
+                        return /^đ/i.test(m[1]) ? 'Đúng' : 'Sai';
+                    });
+                };
+                docChildren.push(new Paragraph({
+                    spacing: { before: 160, after: 80 },
+                    children: [new TextRun({ text: `PHẦN II. Trắc nghiệm đúng sai (${formatCommaNum(h2Sum, 2)} điểm)`, bold: true, font: 'Times New Roman', size: 23 })]
+                }));
+                docChildren.push(new Table({
+                    width: { size: 100, type: WidthType.PERCENTAGE },
+                    rows: [
+                        new TableRow({
+                            children: [
+                                makeCell('Câu', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA', width: 16 }),
+                                makeCell('Ý a)', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA', width: 17 }),
+                                makeCell('Ý b)', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA', width: 17 }),
+                                makeCell('Ý c)', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA', width: 17 }),
+                                makeCell('Ý d)', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA', width: 17 }),
+                                makeCell('Điểm tối đa', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA', width: 16 })
+                            ]
+                        }),
+                        ...h2DocQs.map(q => {
+                            const vals = parseH2Letters(q.answer);
+                            return new TableRow({
+                                children: [
+                                    makeCell(`Câu ${q.qNum}`, { bold: true, align: AlignmentType.CENTER }),
+                                    makeCell(vals[0], { bold: true, align: AlignmentType.CENTER }),
+                                    makeCell(vals[1], { bold: true, align: AlignmentType.CENTER }),
+                                    makeCell(vals[2], { bold: true, align: AlignmentType.CENTER }),
+                                    makeCell(vals[3], { bold: true, align: AlignmentType.CENTER }),
+                                    makeCell(`${formatCommaNum(q.points, 2)} đ`, { bold: true, align: AlignmentType.CENTER })
+                                ]
+                            });
+                        })
+                    ]
+                }));
+            }
+
+            if (h3DocQs.length > 0) {
+                const h3Sum = h3DocQs.reduce((s, q) => s + (Number(q.points) || 0), 0);
+                docChildren.push(new Paragraph({
+                    spacing: { before: 160, after: 80 },
+                    children: [new TextRun({ text: `PHẦN III. Trắc nghiệm trả lời ngắn (${formatCommaNum(h3Sum, 2)} điểm) – Mỗi câu đúng được ${formatCommaNum(wHskt.p3, 2)} điểm.`, bold: true, font: 'Times New Roman', size: 23 })]
+                }));
+                docChildren.push(new Table({
+                    width: { size: 100, type: WidthType.PERCENTAGE },
+                    rows: [
+                        new TableRow({
+                            children: [
+                                makeCell('Câu', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA' }),
+                                ...h3DocQs.map(q => makeCell(`Câu ${q.qNum}`, { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA' }))
+                            ]
+                        }),
+                        new TableRow({
+                            children: [
+                                makeCell('Đáp án', { bold: true, align: AlignmentType.CENTER }),
+                                ...h3DocQs.map(q => makeCell(String(q.answer || '').trim(), { bold: true, align: AlignmentType.CENTER }))
+                            ]
+                        })
+                    ]
+                }));
+            }
+
+            if (h4DocQs.length > 0) {
+                const h4Sum = h4DocQs.reduce((s, q) => s + (Number(q.points) || 0), 0);
+                docChildren.push(new Paragraph({
+                    spacing: { before: 160, after: 80 },
+                    children: [new TextRun({ text: `PHẦN IV. Tự luận (giảm nhẹ – ${formatCommaNum(h4Sum, 2)} điểm)`, bold: true, font: 'Times New Roman', size: 23 })]
+                }));
+                docChildren.push(new Table({
+                    width: { size: 100, type: WidthType.PERCENTAGE },
+                    rows: [
+                        new TableRow({
+                            children: [
+                                makeCell('Câu', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA', width: 15 }),
+                                makeCell('Đáp án & Hướng dẫn chấm chi tiết', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA', width: 70 }),
+                                makeCell('Điểm', { bold: true, align: AlignmentType.CENTER, fill: 'E6FFFA', width: 15 })
+                            ]
+                        }),
+                        ...h4DocQs.map(q => new TableRow({
+                            children: [
+                                makeCell(`Câu ${q.qNum}`, { bold: true, align: AlignmentType.CENTER }),
+                                makeCell(`${q.answer ? `Đáp án: ${q.answer}\n` : ''}${q.explanation}`),
+                                makeCell(`${formatCommaNum(q.points, 2)} đ`, { bold: true, align: AlignmentType.CENTER })
+                            ]
+                        }))
+                    ]
+                }));
+            }
+
+            try {
+                const doc = new Document({ sections: [{ children: docChildren }] });
+                const blob = await Packer.toBlob(doc);
+                saveAs(blob, `De_HSKT_${examName.replace(/\s+/g, '_')}_${subjectGrade.replace(/\s+/g, '_')}.docx`);
+                showToast('Đã xuất tệp Word Đề & HDC HSKT (.docx) thành công!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Lỗi khi xuất tệp Word HSKT: ' + err.message, 'error');
+            }
+        }
+
         function escapeHtml(str) {
             if (str === null || str === undefined) return '';
             return String(str)
@@ -4576,6 +5194,314 @@ ${q.partNum === 4 ? '{"stem": "Đề bài tự luận", "answer": "Tóm tắt đ
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#039;');
+        }
+
+        // Định dạng số thập phân bằng dấu phẩy chuẩn Việt Nam (ví dụ: 2.5 -> "2,50")
+        function formatCommaNum(num, decimals = 2) {
+            const val = Number(num);
+            if (!Number.isFinite(val)) return '0';
+            return val.toFixed(decimals).replace('.', ',');
+        }
+
+        // Lấy trọng số điểm cho từng phần (Phần I, II, III, IV)
+        function getPointWeights() {
+            return {
+                p1: Math.max(0, Number(document.getElementById('pts-p1')?.value) || 0.25),
+                p2: Math.max(0, Number(document.getElementById('pts-p2')?.value) || 0.25),
+                p3: Math.max(0, Number(document.getElementById('pts-p3')?.value) || 0.5),
+                p4: Math.max(0, Number(document.getElementById('pts-p4')?.value) || 0.5)
+            };
+        }
+
+        // Tính số dòng gộp (rowspan) cho cột Chương / Chủ đề liên tiếp nhau
+        function computeChapterRowspans(list) {
+            const spans = new Array(list.length).fill(0);
+            let i = 0;
+            while (i < list.length) {
+                let j = i + 1;
+                while (j < list.length && list[j].chapter === list[i].chapter) {
+                    j++;
+                }
+                spans[i] = j - i;
+                i = j;
+            }
+            return spans;
+        }
+
+        // Cập nhật thống kê điểm mục tiêu theo thời gian thực ngay khi người dùng nhập số câu hoặc điểm/câu
+        function updateLiveTargetSummary() {
+            const w = getPointWeights();
+            const c1 = Math.max(0, parseInt(document.getElementById('target-cnt-p1')?.value, 10) || 0);
+            const c2Groups = Math.max(0, parseInt(document.getElementById('target-cnt-p2')?.value, 10) || 0);
+            const c2Items = c2Groups * 4;
+            const c3 = Math.max(0, parseInt(document.getElementById('target-cnt-p3')?.value, 10) || 0);
+            const c4 = Math.max(0, parseInt(document.getElementById('target-cnt-p4')?.value, 10) || 0);
+
+            const p1Pts = c1 * w.p1;
+            const p2Pts = c2Items * w.p2;
+            const p3Pts = c3 * w.p3;
+            const p4Pts = c4 * w.p4;
+            const totalQ = c1 + c2Items + c3 + c4;
+            const totalPts = p1Pts + p2Pts + p3Pts + p4Pts;
+
+            const b1 = document.getElementById('p1-summary-badge');
+            const b2 = document.getElementById('p2-summary-badge');
+            const b3 = document.getElementById('p3-summary-badge');
+            const b4 = document.getElementById('p4-summary-badge');
+            if (b1) b1.textContent = `${c1} câu (${p1Pts.toFixed(2)}đ)`;
+            if (b2) b2.textContent = `${c2Groups} câu / ${c2Items} ý (${p2Pts.toFixed(2)}đ)`;
+            if (b3) b3.textContent = `${c3} câu (${p3Pts.toFixed(2)}đ)`;
+            if (b4) b4.textContent = `${c4} câu (${p4Pts.toFixed(2)}đ)`;
+
+            const totQEl = document.getElementById('stat-total-questions');
+            const totPtsEl = document.getElementById('stat-total-points');
+            if (totQEl) totQEl.textContent = totalQ;
+            if (totPtsEl) {
+                totPtsEl.textContent = `${totalPts.toFixed(2)} đ`;
+                totPtsEl.className = `text-xl font-extrabold ${Math.abs(totalPts - 10) <= 0.01 ? 'text-emerald-600' : 'text-rose-600'}`;
+            }
+
+            const warnEl = document.getElementById('stat-warning');
+            if (warnEl) {
+                const diff = totalPts - 10;
+                if (Math.abs(diff) <= 0.01) {
+                    warnEl.className = 'font-semibold text-emerald-600';
+                    warnEl.textContent = '✓ Tổng điểm cấu hình đạt chuẩn 10,00đ';
+                } else if (diff > 0) {
+                    warnEl.className = 'font-semibold text-rose-600';
+                    warnEl.textContent = `⚠ Đang dư ${diff.toFixed(2)}đ so với 10,00đ`;
+                } else {
+                    warnEl.className = 'font-semibold text-amber-600';
+                    warnEl.textContent = `⚠ Đang thiếu ${Math.abs(diff).toFixed(2)}đ so với 10,00đ`;
+                }
+            }
+        }
+
+        // Tính lại toàn bộ bảng Ma trận khi thay đổi trọng số điểm
+        function recalculateMatrix() {
+            renderMatrixTable(false);
+        }
+
+        // Cập nhật số lượng câu trong một ô bất kỳ của Ma trận
+        function updateCellCount(topicId, key, val, refresh = true) {
+            const topic = appState.topics.find(t => t.id === topicId);
+            if (!topic) return;
+            if (!topic.counts) topic.counts = { p1_nb: 0, p1_th: 0, p1_vd: 0, p2_nb: 0, p2_th: 0, p2_vd: 0, p3_nb: 0, p3_th: 0, p3_vd: 0, p4_nb: 0, p4_th: 0, p4_vd: 0 };
+            topic.counts[key] = Math.max(0, parseInt(val, 10) || 0);
+            if (refresh) renderMatrixTable(true);
+        }
+
+        // Đặt lại toàn bộ số câu trên Ma trận về 0
+        function resetMatrixCounts() {
+            const keys = ['p1_nb','p1_th','p1_vd','p2_nb','p2_th','p2_vd','p3_nb','p3_th','p3_vd','p4_nb','p4_th','p4_vd'];
+            appState.topics.forEach(t => {
+                if (!t.counts) t.counts = {};
+                keys.forEach(k => t.counts[k] = 0);
+            });
+            renderMatrixTable(false);
+            showToast('Đã đặt lại toàn bộ số câu trên Ma trận về 0.', 'info');
+        }
+
+        // Tự động phân bổ câu hỏi vào Ma trận theo số tiết, tỉ trọng Biết - Hiểu - VD và tỉ trọng đầu kỳ - sau kỳ
+        function autoDistributeMatrix() {
+            const activeTopics = appState.topics.filter(t => t.selected);
+            if (activeTopics.length === 0) {
+                showToast('Chưa có bài học nào được chọn! Hãy quay lại Bước 1 để thêm bài học.', 'warning');
+                return;
+            }
+
+            const w = getPointWeights();
+            const keys = ['p1_nb','p1_th','p1_vd','p2_nb','p2_th','p2_vd','p3_nb','p3_th','p3_vd','p4_nb','p4_th','p4_vd'];
+            activeTopics.forEach(t => {
+                if (!t.counts) t.counts = {};
+                keys.forEach(k => t.counts[k] = 0);
+            });
+
+            const subjType = document.getElementById('subject-type')?.value || '';
+            const noShortAnswer = ['CÔNG NGHỆ', 'GIÁO DỤC CÔNG DÂN', 'TIN HỌC'].includes(subjType);
+
+            let t1 = Math.max(0, parseInt(document.getElementById('target-cnt-p1')?.value, 10) || 0);
+            let t2Groups = Math.max(0, parseInt(document.getElementById('target-cnt-p2')?.value, 10) || 0);
+            let t3 = noShortAnswer ? 0 : Math.max(0, parseInt(document.getElementById('target-cnt-p3')?.value, 10) || 0);
+            let t4 = Math.max(0, parseInt(document.getElementById('target-cnt-p4')?.value, 10) || 0);
+            const lr = getLevelRatios();
+
+            const cfg = getTermSplitConfig();
+            const firstList = cfg.isFinal ? activeTopics.filter(t => (t.halfTerm || 'first') === 'first') : activeTopics;
+            const secondList = cfg.isFinal ? activeTopics.filter(t => t.halfTerm === 'second') : [];
+
+            // Làm tròn về đơn vị 0.01 để so sánh điểm chính xác không bị sai số dấu phẩy động
+            const r2 = (n) => Math.round(n * 100) / 100;
+
+            // Mục tiêu điểm nhận thức chính xác trên thang 10
+            const totalTargetPts = r2(t1 * w.p1 + t2Groups * 4 * w.p2 + t3 * w.p3 + t4 * w.p4);
+            const targetNbPts = r2(totalTargetPts * lr.nb / 100);
+            const targetThPts = r2(totalTargetPts * lr.th / 100);
+            const targetVdPts = r2(totalTargetPts - targetNbPts - targetThPts);
+
+            // Lưu con trỏ xoay vòng riêng cho từng nhóm bài học để rải đều câu hỏi qua TẤT CẢ các bài
+            const poolCursors = new Map();
+            const pickByPeriods = (list, count, assignFn) => {
+                if (list.length === 0 || count <= 0) return;
+                const sorted = [...list].sort((a, b) => (Number(b.periods) || 1) - (Number(a.periods) || 1));
+                let cur = poolCursors.get(list) || 0;
+                for (let i = 0; i < count; i++) {
+                    assignFn(sorted[cur % sorted.length], i);
+                    cur++;
+                }
+                poolCursors.set(list, cur);
+            };
+
+            // 1. TÌM TỔ HỢP SỐ CÂU NỬA ĐẦU KỲ KHỚP CHÍNH XÁC TUYỆT ĐỐI TỈ TRỌNG (VD: 25% = 2,50đ)
+            let f1 = t1, f2 = t2Groups, f3 = t3, f4 = t4;
+            if (cfg.isFinal && firstList.length > 0 && secondList.length > 0) {
+                const targetFirstPts = r2(cfg.firstHalfPts);
+                const approxF1 = Math.round(t1 * cfg.firstHalfRatio);
+                const approxF2 = Math.round(t2Groups * cfg.firstHalfRatio);
+                const approxF3 = Math.round(t3 * cfg.firstHalfRatio);
+                const approxF4 = Math.round(t4 * cfg.firstHalfRatio);
+
+                let bestDiff = Infinity;
+                let bestCombo = [approxF1, approxF2, approxF3, approxF4];
+                for (let g2 = 0; g2 <= t2Groups; g2++) {
+                    for (let c3 = 0; c3 <= t3; c3++) {
+                        for (let c4 = 0; c4 <= t4; c4++) {
+                            for (let c1 = 0; c1 <= t1; c1++) {
+                                const pts = r2(c1 * w.p1 + g2 * 4 * w.p2 + c3 * w.p3 + c4 * w.p4);
+                                const diff = Math.abs(pts - targetFirstPts);
+                                // Ưu tiên tổ hợp khớp chính xác điểm mục tiêu và gần với tỉ lệ đều các phần
+                                const penalty = diff * 1000
+                                    + Math.abs(c1 - approxF1) * 0.5
+                                    + Math.abs(g2 - approxF2) * 1.2
+                                    + Math.abs(c3 - approxF3) * 0.6
+                                    + Math.abs(c4 - approxF4) * 0.6;
+                                if (penalty < bestDiff) {
+                                    bestDiff = penalty;
+                                    bestCombo = [c1, g2, c3, c4];
+                                }
+                            }
+                        }
+                    }
+                }
+                [f1, f2, f3, f4] = bestCombo;
+            }
+
+            // 2. PHÂN BỔ SỐ CÂU TỪNG PHẦN VÀO NỬA ĐẦU VÀ NỬA SAU
+            // Trừ trước điểm mặc định của Phần II (mỗi câu Đúng-Sai gồm 2 ý Biết, 1 ý Hiểu, 1 ý VD)
+            const p2NbPts = r2(t2Groups * 2 * w.p2);
+            const p2ThPts = r2(t2Groups * 1 * w.p2);
+            const p2VdPts = r2(t2Groups * 1 * w.p2);
+
+            const remNbTarget = r2(Math.max(0, targetNbPts - p2NbPts));
+            const remThTarget = r2(Math.max(0, targetThPts - p2ThPts));
+            const remVdTarget = r2(Math.max(0, targetVdPts - p2VdPts));
+
+            // Tìm phân bổ Biết / Hiểu / VD cho toàn bộ câu P1, P3, P4 sao cho KHỚP CHÍNH XÁC tổng điểm nhận thức
+            const solveLevelsForPart = (items, nbGoal, thGoal, vdGoal) => {
+                // items: mảng gồm { pool, keyPrefix, ptVal }
+                const res = items.map(it => ({ ...it, nb: 0, th: 0, vd: 0 }));
+                // Sắp xếp ưu tiên phân bổ từ điểm nhỏ (P1) đến lớn (P3, P4) hoặc ngược lại để khớp tròn 0.25đ
+                let bestScore = Infinity;
+                let bestAlloc = null;
+
+                // Duyệt nhanh theo phương pháp tham lam có tinh chỉnh: gán P4 & P3 trước, dùng P1 lấp phần lẻ 0.25đ
+                const tryAlloc = (order) => {
+                    let curNb = 0, curTh = 0, curVd = 0;
+                    const alloc = items.map(() => ({ nb: 0, th: 0, vd: 0 }));
+                    for (const idx of order) {
+                        const it = items[idx];
+                        // Quy tắc cứng theo khung đề 7991: Phần III (Trả lời ngắn) và Phần IV (Tự luận) CHỈ lấy mức độ Hiểu (TH) và Vận dụng (VD)
+                        const onlyThVd = it.prefix === 'p3' || it.prefix === 'p4';
+                        for (let k = 0; k < it.count; k++) {
+                            const dNb = nbGoal - curNb;
+                            const dTh = thGoal - curTh;
+                            const dVd = vdGoal - curVd;
+                            if (!onlyThVd && dNb >= dTh && dNb >= dVd) {
+                                alloc[idx].nb++;
+                                curNb = r2(curNb + it.ptVal);
+                            } else if (dTh >= dVd) {
+                                alloc[idx].th++;
+                                curTh = r2(curTh + it.ptVal);
+                            } else {
+                                alloc[idx].vd++;
+                                curVd = r2(curVd + it.ptVal);
+                            }
+                        }
+                    }
+                    const score = Math.abs(curNb - nbGoal) + Math.abs(curTh - thGoal) + Math.abs(curVd - vdGoal);
+                    if (score < bestScore) {
+                        bestScore = score;
+                        bestAlloc = alloc;
+                    }
+                };
+
+                const indices = items.map((_, i) => i);
+                tryAlloc([...indices].sort((a, b) => items[b].ptVal - items[a].ptVal));
+                tryAlloc([...indices].sort((a, b) => items[a].ptVal - items[b].ptVal));
+                tryAlloc(indices);
+                tryAlloc([...indices].reverse());
+
+                if (bestAlloc) {
+                    res.forEach((r, i) => {
+                        r.nb = bestAlloc[i].nb;
+                        r.th = bestAlloc[i].th;
+                        r.vd = bestAlloc[i].vd;
+                    });
+                }
+                return res;
+            };
+
+            const assignItems = [];
+            if (cfg.isFinal && firstList.length > 0 && secondList.length > 0) {
+                pickByPeriods(firstList, f2, t => { t.counts.p2_nb += 2; t.counts.p2_th += 1; t.counts.p2_vd += 1; });
+                pickByPeriods(secondList, t2Groups - f2, t => { t.counts.p2_nb += 2; t.counts.p2_th += 1; t.counts.p2_vd += 1; });
+                if (f1 > 0) assignItems.push({ pool: firstList, prefix: 'p1', count: f1, ptVal: w.p1 });
+                if (t1 - f1 > 0) assignItems.push({ pool: secondList, prefix: 'p1', count: t1 - f1, ptVal: w.p1 });
+                if (f3 > 0) assignItems.push({ pool: firstList, prefix: 'p3', count: f3, ptVal: w.p3 });
+                if (t3 - f3 > 0) assignItems.push({ pool: secondList, prefix: 'p3', count: t3 - f3, ptVal: w.p3 });
+                if (f4 > 0) assignItems.push({ pool: firstList, prefix: 'p4', count: f4, ptVal: w.p4 });
+                if (t4 - f4 > 0) assignItems.push({ pool: secondList, prefix: 'p4', count: t4 - f4, ptVal: w.p4 });
+            } else {
+                pickByPeriods(activeTopics, t2Groups, t => { t.counts.p2_nb += 2; t.counts.p2_th += 1; t.counts.p2_vd += 1; });
+                if (t1 > 0) assignItems.push({ pool: activeTopics, prefix: 'p1', count: t1, ptVal: w.p1 });
+                if (t3 > 0) assignItems.push({ pool: activeTopics, prefix: 'p3', count: t3, ptVal: w.p3 });
+                if (t4 > 0) assignItems.push({ pool: activeTopics, prefix: 'p4', count: t4, ptVal: w.p4 });
+            }
+
+            const solved = solveLevelsForPart(assignItems, remNbTarget, remThTarget, remVdTarget);
+            solved.forEach(item => {
+                pickByPeriods(item.pool, item.nb, t => { t.counts[`${item.prefix}_nb`]++; });
+                pickByPeriods(item.pool, item.th, t => { t.counts[`${item.prefix}_th`]++; });
+                pickByPeriods(item.pool, item.vd, t => { t.counts[`${item.prefix}_vd`]++; });
+            });
+
+            renderMatrixTable(false);
+            showToast('Đã phân bổ Ma trận khớp chính xác tỉ trọng Biết - Hiểu - VD và Đầu kỳ - Sau kỳ!', 'success');
+        }
+
+        // Kiểm tra xem dòng/bài học có phải tiết không đưa vào đề kiểm tra (Ôn tập, STEM, Kiểm tra, mã NLS...) hay không
+        function isNonExamInstructionalTopic(chapter, lesson) {
+            const chap = String(chapter || '').trim();
+            const les = String(lesson || '').trim();
+            const combined = `${chap} ${les}`.toLowerCase();
+
+            if (!les) return true;
+
+            // Loại bỏ các dòng chỉ là mã Năng lực số (NLS) như TC1a, TC1b, NC1a, CB1a, 1.1.TC1a...
+            if (/^(\d+(\.\d+)*\s*[\.\-]?\s*)?(tc|nc|cb|nls)\s*\d+[a-z]?$/i.test(les)) return true;
+
+            // Loại bỏ các tiết Ôn tập, Kiểm tra, Hoạt động/Bài học STEM, Thực hành trải nghiệm
+            const skipPatterns = [
+                /\bôn\s*tập\b/i,
+                /\bkiểm\s*tra\b/i,
+                /\bđánh\s*giá\s*(giữa|cuối|học\s*kỳ|thường\s*xuyên)\b/i,
+                /\bstem\b/i,
+                /\btrải\s*nghiệm\b/i,
+                /\bchữa\s*bài\s*kiểm\s*tra\b/i,
+                /\bsơ\s*kết\b/i,
+                /\btổng\s*kết\b/i
+            ];
+            return skipPatterns.some(rx => rx.test(combined));
         }
     </script>
 </body>
