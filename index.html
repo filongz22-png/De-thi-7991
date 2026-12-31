@@ -26,15 +26,10 @@
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
-    <!-- Thư viện tạo mã QR đáp án chuẩn QM -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
-        body {
-            background-color: #f8fafc;
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
-        }
         /* Tùy chỉnh thanh cuộn */
         ::-webkit-scrollbar {
             width: 6px;
@@ -91,7 +86,7 @@
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
-    <!-- Vùng hiển thị thông báo nổi kiểu Dynamic Island (ở trên giữa, tối đa 2 thông báo) -->
+    <!-- Vùng hiển thị thông báo & tiến độ nổi kiểu Dynamic Island (ở trên giữa) -->
     <div id="toast-container" class="fixed top-2.5 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-1.5 max-w-[92vw] pointer-events-none"></div>
 
     <!-- Hộp thoại cấu hình API Key -->
@@ -99,7 +94,7 @@
         <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                    <i class="fa-solid fa-key text-blue-600"></i> Cấu hình Gemini AI
+                    <i class="fa-solid fa-robot text-blue-600"></i> Cấu hình Gemini AI
                 </h3>
                 <button onclick="toggleApiModal(false)" class="text-slate-400 hover:text-slate-600 p-1">
                     <i class="fa-solid fa-xmark text-lg"></i>
@@ -369,7 +364,23 @@
 
                 <!-- Rìa trái Bước 3 -->
                 <div class="sidebar-panel side-step-3 hidden bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2">
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">Bước 3 • Lọc phần</div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">Bước 3 • Chọn loại đề</div>
+                    <div class="space-y-1.5">
+                        <button type="button" id="s3-mode-btn-main" onclick="switchStep3ExamMode('main')" class="w-full px-2.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-xs transition flex items-center justify-between gap-1.5">
+                            <span class="flex items-center gap-1.5 truncate"><i class="fa-solid fa-file-lines shrink-0"></i><span class="truncate">Đề KT chính</span></span>
+                            <span id="s3-main-count-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 shrink-0">0</span>
+                        </button>
+                        <button type="button" id="s3-mode-btn-backup" onclick="switchStep3ExamMode('backup')" class="w-full px-2.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition flex items-center justify-between gap-1.5">
+                            <span class="flex items-center gap-1.5 truncate"><i class="fa-solid fa-copy shrink-0"></i><span class="truncate">Đề dự phòng</span></span>
+                            <span id="s3-backup-count-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-200/70 text-amber-900 shrink-0">0</span>
+                        </button>
+                        <button type="button" id="s3-mode-btn-hskt" onclick="switchStep3ExamMode('hskt')" class="w-full px-2.5 py-2 rounded-xl text-xs font-semibold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition flex items-center justify-between gap-1.5">
+                            <span class="flex items-center gap-1.5 truncate"><i class="fa-solid fa-hand-holding-heart shrink-0"></i><span class="truncate">Đề HSKT</span></span>
+                            <span id="s3-hskt-count-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-teal-200/70 text-teal-900 shrink-0">0</span>
+                        </button>
+                    </div>
+                    <hr class="border-slate-100 my-1">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">Lọc phần</div>
                     <button onclick="filterStep3Part(0)" class="w-full text-left px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white transition">Tất cả 4 phần</button>
                     <button onclick="filterStep3Part(1)" class="w-full text-left px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition">Phần I (TN 4 chọn)</button>
                     <button onclick="filterStep3Part(2)" class="w-full text-left px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition">Phần II (Đúng - Sai)</button>
@@ -516,9 +527,16 @@
                     <!-- Bảng danh sách bài học & YCCĐ đã bóc tách -->
                     <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
-                                <i class="fa-solid fa-list-ul text-indigo-600"></i> 4. Danh sách bài học &amp; Yêu cầu cần đạt
-                            </h3>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
+                                    <i class="fa-solid fa-list-ul text-indigo-600"></i> 4. Danh sách bài học &amp; Yêu cầu cần đạt
+                                </h3>
+                                <span id="topics-selected-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">0/0 đã chọn</span>
+                                <button type="button" id="btn-toggle-all-topics" onclick="toggleAllTopicsSelection()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition flex items-center gap-1.5">
+                                    <i class="fa-solid fa-check-double text-blue-600"></i>
+                                    <span>Chọn tất cả</span>
+                                </button>
+                            </div>
                             <div class="xl:hidden flex flex-wrap items-center gap-2">
                                 <button onclick="applyStandardKhtnSpec()" class="px-2.5 py-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold rounded-xl">Đặc tả chuẩn Bộ</button>
                                 <button onclick="autoFillMissingYccd()" class="px-2.5 py-1.5 bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-bold rounded-xl">AI điền YCCĐ</button>
@@ -531,7 +549,6 @@
                             <table class="w-full text-left border-collapse text-xs">
                                 <thead>
                                     <tr class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-                                        <th class="p-2.5 text-center w-10">Chọn</th>
                                         <th class="p-2.5 w-28">Phân môn</th>
                                         <th class="p-2.5 w-44">Chương / Chủ đề</th>
                                         <th class="p-2.5 w-52">Bài học / Nội dung</th>
@@ -687,61 +704,34 @@
                         <i class="fa-solid fa-hand-holding-heart"></i>
                         <span>Tạo đề HSKT (từ Ma trận gốc)</span>
                     </button>
-                    <button onclick="goToStep(4)" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition flex items-center gap-2">
-                        <span>Xem trước & Xuất Word</span>
-                        <i class="fa-solid fa-file-word"></i>
-                    </button>
-                </div>
-                <!-- Thanh chọn nhanh từng phần & bật/tắt đồng bộ cuộn -->
-                <div class="w-full pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                    <div class="xl:hidden flex flex-wrap items-center gap-1.5" id="step3-part-filters">
-                        <span class="text-xs font-semibold text-slate-500 mr-1"><i class="fa-solid fa-filter text-blue-600 mr-1"></i>Chọn phần:</span>
-                        <button onclick="filterStep3Part(0)" id="s3-part-btn-0" class="s3-part-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white transition">Tất cả 4 phần</button>
-                        <button onclick="filterStep3Part(1)" id="s3-part-btn-1" class="s3-part-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition">Phần I (TN 4 lựa chọn)</button>
-                        <button onclick="filterStep3Part(2)" id="s3-part-btn-2" class="s3-part-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition">Phần II (Đúng - Sai)</button>
-                        <button onclick="filterStep3Part(3)" id="s3-part-btn-3" class="s3-part-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">Phần III (Trả lời ngắn)</button>
-                        <button onclick="filterStep3Part(4)" id="s3-part-btn-4" class="s3-part-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">Phần IV (Tự luận)</button>
-                    </div>
-                    <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer select-none bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
-                        <input type="checkbox" id="step3-sync-scroll-toggle" checked class="w-3.5 h-3.5 rounded text-blue-600">
-                        <span><i class="fa-solid fa-link text-blue-600 mr-1"></i>Chọn câu tự nhảy Đáp án</span>
-                    </label>
                 </div>
             </div>
 
-            <!-- Thanh tiến độ khi AI đang sinh câu hỏi -->
-            <div id="gen-progress-box" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-3.5">
-                <div class="flex items-center justify-between text-xs font-semibold text-blue-800 mb-1.5">
-                    <span id="gen-progress-text"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang khởi tạo câu hỏi từ Bản đặc tả...</span>
-                    <span id="gen-progress-pct">0%</span>
-                </div>
-                <div class="w-full h-2 bg-blue-200 rounded-full overflow-hidden">
-                    <div id="gen-progress-bar" class="bg-blue-600 h-full transition-all duration-300" style="width: 0%"></div>
-                </div>
-            </div>
-
-            <!-- Chia 2 cột song song: Đề kiểm tra (Trái) & Hướng dẫn chấm (Phải) -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col max-h-[75vh]">
-                    <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-100">
-                        <h4 class="text-xs sm:text-sm font-bold uppercase text-slate-800 flex items-center gap-1.5">
+            <!-- Khung soạn thảo 2 cột: Nội dung Đề kiểm tra & Đáp án / Hướng dẫn chấm -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
+                <!-- Cột trái: Nội dung đề kiểm tra -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-100">
+                        <h4 id="step3-left-heading" class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
                             <i class="fa-solid fa-file-pen text-blue-600"></i> Nội dung Đề kiểm tra (4 phần)
                         </h4>
                         <span class="text-[11px] text-slate-400">Bấm vào câu để đối chiếu đáp án</span>
                     </div>
-                    <div id="exam-questions-list" class="flex-1 overflow-y-auto space-y-3 pr-1">
-                        <!-- Danh sách câu hỏi được hiển thị động -->
+                    <div id="exam-questions-list" class="space-y-3 max-h-[72vh] overflow-y-auto pr-1">
+                        <!-- Danh sách câu hỏi được hiển thị tự động bằng JavaScript -->
                     </div>
                 </div>
-                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col max-h-[75vh]">
-                    <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-100">
-                        <h4 class="text-xs sm:text-sm font-bold uppercase text-slate-800 flex items-center gap-1.5">
-                            <i class="fa-solid fa-clipboard-check text-emerald-600"></i> Đáp án & Hướng dẫn chấm
+
+                <!-- Cột phải: Đáp án & Hướng dẫn chấm -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-100">
+                        <h4 id="step3-right-heading" class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-clipboard-check text-emerald-600"></i> Đáp án &amp; Hướng dẫn chấm
                         </h4>
                         <span class="text-[11px] text-slate-400">Tự động đồng bộ theo từng câu</span>
                     </div>
-                    <div id="grading-guide-list" class="flex-1 overflow-y-auto space-y-3 pr-1">
-                        <!-- Danh sách hướng dẫn chấm được hiển thị động -->
+                    <div id="grading-guide-list" class="space-y-3 max-h-[72vh] overflow-y-auto pr-1">
+                        <!-- Danh sách đáp án & HDC được hiển thị tự động bằng JavaScript -->
                     </div>
                 </div>
             </div>
@@ -873,80 +863,53 @@
                 <!-- Rìa phải Bước 3: Thao tác sinh đề -->
                 <div class="sidebar-panel side-step-3 hidden bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2">
                     <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">Bước 3 • Tạo sinh đề</div>
-                    <button onclick="generateAllQuestions()" class="w-full text-left px-3 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center gap-2">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i>
-                        <span>Sinh toàn bộ Đề & HDC</span>
+                    <button onclick="generateAllQuestions()" class="w-full px-3 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Sinh toàn bộ Đề & HDC
                     </button>
-                    <button onclick="generateBackupExam()" class="w-full text-left px-3 py-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center gap-2" title="Tạo đề dự phòng giữ nguyên ma trận/đặc tả">
-                        <i class="fa-solid fa-copy"></i>
-                        <span>Tạo đề dự phòng</span>
+                    <button onclick="generateBackupExam()" class="w-full px-3 py-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-copy"></i> Tạo đề dự phòng
                     </button>
-                    <button onclick="generateHSKTExam()" class="w-full text-left px-3 py-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center gap-2" title="Tạo đề riêng nhẹ nhàng hơn cho HSKT từ ma trận gốc">
-                        <i class="fa-solid fa-hand-holding-heart"></i>
-                        <span>Tạo đề HSKT</span>
+                    <button onclick="generateHSKTExam()" class="w-full px-3 py-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-hand-holding-heart"></i> Tạo đề HSKT
                     </button>
-                    <hr class="border-slate-100 my-1">
-                    <button onclick="goToStep(4)" class="w-full px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-2">
-                        <span>Xem trước & Xuất Word</span>
-                        <i class="fa-solid fa-file-word"></i>
+                    <hr class="border-slate-100">
+                    <button onclick="goToStep(4)" class="w-full px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-1.5">
+                        <span>Sang Bước 4: Xuất Word</span>
+                        <i class="fa-solid fa-arrow-right"></i>
                     </button>
                 </div>
 
-                <!-- Rìa phải Bước 4: Mã QR Đáp án chuẩn QM -->
+                <!-- Rìa phải Bước 4: Mã QR đáp án chuẩn QM -->
                 <div class="sidebar-panel side-step-4 hidden bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2.5">
-                    <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5 px-0.5">
-                        <i class="fa-solid fa-qrcode text-indigo-600"></i>
-                        <span>Mã QR Đáp án chuẩn QM</span>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">Mã QR đáp án (QM)</div>
+                    <select id="qm-gen-mode" onchange="handleQMModeChange()" class="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-lg bg-white outline-none">
+                        <option value="single">1 đề chính</option>
+                        <option value="backup">Đề chính + Dự phòng</option>
+                        <option value="shuffle">Trộn nhiều đề</option>
+                    </select>
+                    <div id="qm-shuffle-count-wrap" class="hidden flex items-center justify-between text-xs gap-2">
+                        <span class="text-slate-600 font-medium">Số đề trộn:</span>
+                        <input type="number" id="qm-shuffle-count" min="2" max="10" value="2" onchange="handleQMModeChange()" class="w-16 px-2 py-1 border border-slate-200 rounded-lg text-center font-bold">
                     </div>
-
-                    <div class="space-y-1.5 text-[11px]">
-                        <label class="block font-semibold text-slate-600">Phương pháp sinh đề:</label>
-                        <select id="qm-gen-mode" onchange="handleQMModeChange()" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-500">
-                            <option value="single">1 đề gốc (666/777/888/999)</option>
-                            <option value="backup">Đề chính + Đề dự phòng</option>
-                            <option value="shuffle">Trộn nhiều đề (661, 662...)</option>
-                        </select>
-                    </div>
-
-                    <div id="qm-shuffle-count-wrap" class="hidden space-y-1 text-[11px]">
-                        <label class="block font-semibold text-slate-600">Số lượng đề trộn:</label>
-                        <input type="number" id="qm-shuffle-count" value="2" min="2" max="10" onchange="handleQMModeChange()" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-bold text-center outline-none focus:ring-2 focus:ring-indigo-500">
-                    </div>
-
-                    <div class="space-y-1 text-[11px]">
-                        <label class="block font-semibold text-slate-600">Mã đề (nhập tay để ghi đè):</label>
-                        <input type="text" id="qm-exam-codes-input" oninput="appState.customExamCodes = this.value" placeholder="Tự động: 999" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-indigo-500">
-                    </div>
-
-                    <div id="qm-auto-code-hint" class="text-[10px] text-indigo-700 bg-indigo-50/70 border border-indigo-100 rounded-lg p-2 leading-snug">
-                        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Mã đề tự động dự kiến: <b>999</b>
-                    </div>
-
-                    <div class="space-y-1.5 pt-0.5">
-                        <button onclick="generateQMAnswerQR()" class="w-full px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-qrcode"></i> Tạo QR đáp án (QM)
-                        </button>
-                    </div>
-
-                    <div id="qm-qr-preview-wrap" class="hidden pt-2 border-t border-slate-100 space-y-2">
-                        <div id="qm-qr-canvas-box" class="flex justify-center p-2 bg-white border border-slate-200 rounded-xl cursor-help"></div>
-                        <div id="qm-qr-summary-badge" class="text-[10px] font-semibold text-slate-600 text-center"></div>
+                    <input type="text" id="qm-exam-codes-input" oninput="appState.customExamCodes = this.value" placeholder="Mã đề tự động..." class="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg outline-none">
+                    <div id="qm-auto-code-hint" class="text-[10px] text-slate-500 leading-snug"></div>
+                    <button onclick="generateQMAnswerQR()" class="w-full px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-qrcode"></i> Tạo mã QR QM
+                    </button>
+                    <div id="qm-qr-preview-wrap" class="hidden space-y-2 pt-1 border-t border-slate-100">
+                        <div id="qm-qr-canvas-box" class="flex justify-center p-2 bg-white border border-slate-200 rounded-lg"></div>
+                        <div id="qm-qr-summary-badge" class="text-[10px] text-center font-semibold text-slate-600"></div>
                         <textarea id="qm-qr-json-text" class="hidden"></textarea>
-                    </div>
-                    <div id="exam-questions-list" class="flex-1 overflow-y-auto overscroll-contain space-y-3 pr-1">
-                        <!-- Danh sách câu hỏi được hiển thị động -->
-                    </div>
-                    <div id="grading-guide-list" class="flex-1 overflow-y-auto overscroll-contain space-y-3 pr-1">
-                        <!-- Danh sách hướng dẫn chấm được hiển thị động -->
+                        <button onclick="downloadQMAnswerQR()" class="w-full px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-bold rounded-lg transition">
+                            <i class="fa-solid fa-download mr-1"></i>Tải ảnh QR (.png)
+                        </button>
                     </div>
                 </div>
             </aside>
-
         </div>
     </div>
 
     <script>
-        // Danh sách các mô hình Live API được hỗ trợ (ưu tiên gemini-4-live)
         const LIVE_MODELS_LIST = [
             'gemini-4-live',
             'gemini-3.8-live-extended-thinking',
@@ -954,35 +917,125 @@
             'gemini-3-flash-live'
         ];
 
-        // Trạng thái toàn cục của ứng dụng
         const appState = {
+            apiKey: localStorage.getItem('gemini_api_key_7991') || (typeof DEFAULT_GEMINI_KEY !== 'undefined' ? DEFAULT_GEMINI_KEY : ''),
+            model: localStorage.getItem('gemini_model_7991') || (typeof DEFAULT_GEMINI_MODEL !== 'undefined' ? DEFAULT_GEMINI_MODEL : 'gemini-4-live'),
+            toastOpacity: Number(localStorage.getItem('toast_opacity_7991')) || 60,
             currentStep: 1,
-            apiKey: localStorage.getItem('gemini_api_key_7991') || DEFAULT_GEMINI_KEY,
-            model: LIVE_MODELS_LIST.includes(localStorage.getItem('gemini_model_7991'))
-                ? localStorage.getItem('gemini_model_7991')
-                : DEFAULT_GEMINI_MODEL,
-            toastOpacity: Math.min(100, Math.max(20, Number(localStorage.getItem('toast_opacity_7991') || 60))),
+            step3FilterPart: 0,
+            step3ExamMode: 'main',
             pl3RawTexts: ['', '', ''],
             topics: [],
             questions: [],
             hsktQuestions: [],
             backupQuestions: [],
             customExamCodes: '',
-            qmQrDataUrl: '',
-            step3FilterPart: 0
+            qmQrDataUrl: ''
         };
 
-        // Khởi tạo ứng dụng khi tải xong trang
-        window.addEventListener('DOMContentLoaded', () => {
-            if (!LIVE_MODELS_LIST.includes(localStorage.getItem('gemini_model_7991'))) {
-                localStorage.setItem('gemini_model_7991', DEFAULT_GEMINI_MODEL);
-            }
+        document.addEventListener('DOMContentLoaded', () => {
             updateApiStatusBadge();
             handleSubjectTypeChange();
             renderTopicsTable();
             updateSavedProfilesCount();
             syncStickySidebarsTop();
         });
+
+        function updateTopicsSelectionUI() {
+            const total = appState.topics.length;
+            const selectedCount = appState.topics.filter(t => t.selected).length;
+            const badge = document.getElementById('topics-selected-badge');
+            const btn = document.getElementById('btn-toggle-all-topics');
+
+            if (badge) badge.textContent = `${selectedCount}/${total} đã chọn`;
+            if (btn) {
+                const shouldUnselectAll = total > 0 && selectedCount === total;
+                btn.innerHTML = shouldUnselectAll
+                    ? `<i class="fa-regular fa-square text-slate-500"></i><span>Bỏ chọn tất cả</span>`
+                    : `<i class="fa-solid fa-check-double text-blue-600"></i><span>Chọn tất cả</span>`;
+            }
+        }
+
+        function toggleTopicRowVisual(idx) {
+            const row = document.getElementById(`topic-row-${idx}`);
+            const t = appState.topics[idx];
+            if (!row || !t) return;
+            row.className = t.selected
+                ? 'cursor-pointer bg-white hover:bg-blue-50/40 transition-all duration-150'
+                : 'cursor-pointer bg-slate-100/80 opacity-45 hover:opacity-70 transition-all duration-150';
+            updateTopicsSelectionUI();
+        }
+
+        function toggleTopicSelection(idx, event) {
+            if (event && event.target.closest('input, select, textarea, button, a, label')) return;
+            const t = appState.topics[idx];
+            if (!t) return;
+            t.selected = !t.selected;
+            toggleTopicRowVisual(idx);
+        }
+
+        function toggleAllTopicsSelection(forceState = null) {
+            if (appState.topics.length === 0) return;
+            const allSelected = appState.topics.every(t => t.selected);
+            const nextState = typeof forceState === 'boolean' ? forceState : !allSelected;
+            appState.topics.forEach((t, idx) => {
+                t.selected = nextState;
+                toggleTopicRowVisual(idx);
+            });
+            updateTopicsSelectionUI();
+        }
+
+        function renderTopicsTable() {
+            const tbody = document.getElementById('topics-table-body');
+            if (!tbody) return;
+            if (appState.topics.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400 italic">Chưa có đơn vị kiến thức nào. Hãy nạp file Phụ lục 3 (.docx), nạp Bản đặc tả mẫu (.docx) hoặc bấm "+ Thêm bài học".</td></tr>`;
+                updateTopicsSelectionUI();
+                return;
+            }
+            tbody.innerHTML = appState.topics.map((t, idx) => `
+                <tr id="topic-row-${idx}" onclick="toggleTopicSelection(${idx}, event)" title="Bấm vào vùng trống trên dòng để chọn / bỏ chọn bài học" class="cursor-pointer ${t.selected ? 'bg-white hover:bg-blue-50/40' : 'bg-slate-100/80 opacity-45 hover:opacity-70'} transition-all duration-150">
+                    <td class="p-2">
+                        <input type="text" value="${escapeHtml(t.subSubject)}" onchange="appState.topics[${idx}].subSubject = this.value" class="w-full px-2 py-1 border border-slate-200 rounded-lg text-xs font-semibold">
+                    </td>
+                    <td class="p-2">
+                        <input type="text" value="${escapeHtml(t.chapter)}" onchange="appState.topics[${idx}].chapter = this.value" class="w-full px-2 py-1 border border-slate-200 rounded-lg text-xs">
+                    </td>
+                    <td class="p-2">
+                        <input type="text" value="${escapeHtml(t.lesson)}" onchange="appState.topics[${idx}].lesson = this.value" class="w-full px-2 py-1 border border-slate-200 rounded-lg text-xs font-medium">
+                    </td>
+                    <td class="p-2 text-center">
+                        <select onchange="appState.topics[${idx}].halfTerm = this.value" class="px-1.5 py-1 border border-slate-200 rounded-lg text-[11px] font-semibold bg-white">
+                            <option value="first" ${(t.halfTerm || 'first') === 'first' ? 'selected' : ''}>Nửa đầu kỳ</option>
+                            <option value="second" ${t.halfTerm === 'second' ? 'selected' : ''}>Nửa sau kỳ</option>
+                        </select>
+                    </td>
+                    <td class="p-2 text-center">
+                        <input type="number" min="1" max="30" value="${t.periods}" onchange="appState.topics[${idx}].periods = Number(this.value) || 1" class="w-14 px-1.5 py-1 border border-slate-200 rounded-lg text-xs text-center font-bold">
+                    </td>
+                    <td class="p-2 space-y-1">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 shrink-0">Biết</span>
+                            <input type="text" value="${escapeHtml(t.yccd_nb)}" onchange="appState.topics[${idx}].yccd_nb = this.value" class="w-full px-2 py-0.5 border border-slate-200 rounded text-xs">
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 shrink-0">Hiểu</span>
+                            <input type="text" value="${escapeHtml(t.yccd_th)}" onchange="appState.topics[${idx}].yccd_th = this.value" class="w-full px-2 py-0.5 border border-slate-200 rounded text-xs">
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 shrink-0">VD</span>
+                            <input type="text" value="${escapeHtml(t.yccd_vd)}" onchange="appState.topics[${idx}].yccd_vd = this.value" class="w-full px-2 py-0.5 border border-slate-200 rounded text-xs">
+                        </div>
+                    </td>
+                    <td class="p-2 text-center">
+                        <button onclick="removeTopicRow(${idx})" class="text-slate-400 hover:text-rose-600 p-1 transition" title="Xóa dòng">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+            updateTopicsSelectionUI();
+        }
         window.addEventListener('resize', syncStickySidebarsTop);
 
         // Tự động đo chính xác chiều cao Header để 2 thanh rìa ghim đứng yên tuyệt đối, không bị nhảy khi cuộn
@@ -1119,6 +1172,64 @@
             const c2 = document.getElementById('saved-profiles-modal-count');
             if (c1) c1.textContent = count;
             if (c2) c2.textContent = count;
+        }
+
+        // Mở/đóng hộp thoại quản lý danh sách hồ sơ đã lưu
+        function toggleSavedProfilesModal(show) {
+            const modal = document.getElementById('saved-profiles-modal');
+            if (!modal) return;
+            if (show) {
+                updateJsonSaveDirUI();
+                renderSavedProfilesList();
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        // Hiển thị danh sách các hồ sơ đã lưu trong localStorage
+        function renderSavedProfilesList() {
+            updateSavedProfilesCount();
+            const listEl = document.getElementById('saved-profiles-list');
+            if (!listEl) return;
+
+            const list = getSavedProfiles();
+            if (list.length === 0) {
+                listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 italic border border-dashed border-slate-200 rounded-xl bg-slate-50/70">Chưa có hồ sơ nào được lưu. Hãy bấm <b>Lưu mới</b> để lưu lại ma trận, đặc tả và đề kiểm tra hiện tại.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = list.map(item => {
+                const savedDate = item.savedAt ? new Date(item.savedAt).toLocaleString('vi-VN') : '';
+                const topicCount = Array.isArray(item.topics) ? item.topics.length : 0;
+                const qCount = Array.isArray(item.questions) ? item.questions.length : 0;
+                const safeId = escapeHtml(item.id || '');
+                return `
+                    <div class="p-3 rounded-xl border border-slate-200 bg-white hover:border-emerald-300 transition flex flex-wrap items-center justify-between gap-2">
+                        <div class="min-w-[180px] flex-1">
+                            <div class="text-xs sm:text-sm font-bold text-slate-800 truncate">${escapeHtml(item.name || 'Hồ sơ không tên')}</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                                ${savedDate ? `<span><i class="fa-regular fa-clock mr-1"></i>${escapeHtml(savedDate)}</span>` : ''}
+                                <span><i class="fa-solid fa-book mr-1 text-blue-500"></i>${topicCount} bài</span>
+                                <span><i class="fa-solid fa-list-check mr-1 text-emerald-500"></i>${qCount} câu</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="loadSavedProfile('${safeId}')" class="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded-lg transition flex items-center gap-1">
+                                <i class="fa-solid fa-folder-open"></i> Mở
+                            </button>
+                            <button type="button" onclick="exportSavedProfileJson('${safeId}')" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg transition" title="Tải bản sao .json">
+                                <i class="fa-solid fa-download"></i>
+                            </button>
+                            <button type="button" onclick="deleteSavedProfile('${safeId}')" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-semibold rounded-lg transition" title="Xóa hồ sơ">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
         function buildCurrentProfileSnapshot(customName = '') {
@@ -1263,69 +1374,81 @@
                 renderSavedProfilesList();
                 showToast(`Đã nạp hồ sơ "${obj.name}" từ tệp .json!`, 'success');
             } catch (err) {
-                showToast('Lỗi nạp tệp JSON: ' + err.message, 'error');
+                console.error('Lỗi nạp hồ sơ từ tệp .json:', err);
+                showToast('Không thể nạp hồ sơ: ' + (err?.message || 'Tệp không hợp lệ.'), 'error');
             } finally {
-                input.value = '';
+                if (input) input.value = '';
             }
         }
-
-        function toggleSavedProfilesModal(show) {
-            const modal = document.getElementById('saved-profiles-modal');
-            if (!modal) return;
-            if (show) {
-                updateJsonSaveDirUI();
-                renderSavedProfilesList();
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-            } else {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            }
+        // Áp dụng giao diện nền trong đục (frosted blur) đồng nhất, dễ đọc chữ cho Dynamic Island
+        function applyDynamicIslandStyle(el, isProgress = false) {
+            const baseAlpha = Math.max(0.62, Math.min(0.88, (appState.toastOpacity || 60) / 100));
+            const alpha = isProgress ? Math.max(0.72, baseAlpha) : baseAlpha;
+            el.style.background = `rgba(15, 23, 42, ${alpha})`;
+            el.style.backdropFilter = 'blur(20px) saturate(160%)';
+            el.style.webkitBackdropFilter = 'blur(20px) saturate(160%)';
+            el.style.borderColor = 'rgba(255, 255, 255, 0.22)';
+            el.style.boxShadow = '0 8px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18)';
+            el.style.textShadow = '0 1px 2px rgba(0, 0, 0, 0.35)';
         }
 
-        function renderSavedProfilesList() {
-            const container = document.getElementById('saved-profiles-list');
+        // Hiển thị / cập nhật thanh tiến độ trực tiếp trên Dynamic Island
+        function showDynamicProgress(message, pct = null) {
+            const container = document.getElementById('toast-container');
             if (!container) return;
-            const list = getSavedProfiles();
-            updateSavedProfilesCount();
 
-            if (list.length === 0) {
-                container.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs italic border border-dashed border-slate-200 rounded-xl">Chưa có hồ sơ nào được lưu. Bấm <b>"Lưu mới"</b> ở trên để lưu lại đề kiểm tra hiện tại.</div>`;
-                return;
-            }
+            // Xóa các thông báo thường để ưu tiên hiển thị tiến độ hiện tại trên 1 dòng Dynamic Island
+            Array.from(container.children).forEach(child => {
+                if (child.id !== 'dy-progress-pill') child.remove();
+            });
 
-            container.innerHTML = list.map(item => {
-                const dateStr = item.savedAt ? new Date(item.savedAt).toLocaleString('vi-VN') : '';
-                const topicCount = Array.isArray(item.topics) ? item.topics.length : 0;
-                const qCount = Array.isArray(item.questions) ? item.questions.length : 0;
-                const hsktCount = Array.isArray(item.hsktQuestions) ? item.hsktQuestions.length : 0;
-                const backupCount = Array.isArray(item.backupQuestions) ? item.backupQuestions.length : 0;
-                return `
-                    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-blue-300 transition flex flex-wrap items-center justify-between gap-3">
-                        <div class="min-w-0 flex-1">
-                            <div class="text-sm font-bold text-slate-800 truncate">${escapeHtml(item.name || 'Hồ sơ chưa đặt tên')}</div>
-                            <div class="text-[11px] text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5">
-                                <span><i class="fa-regular fa-clock mr-1"></i>${escapeHtml(dateStr)}</span>
-                                <span><i class="fa-solid fa-book mr-1 text-blue-600"></i>${topicCount} bài học</span>
-                                <span><i class="fa-solid fa-list-check mr-1 text-emerald-600"></i>${qCount} câu</span>
-                                ${hsktCount > 0 ? `<span class="text-teal-700 font-semibold"><i class="fa-solid fa-hand-holding-heart mr-1"></i>HSKT (${hsktCount})</span>` : ''}
-                                ${backupCount > 0 ? `<span class="text-amber-700 font-semibold"><i class="fa-solid fa-copy mr-1"></i>Dự phòng (${backupCount})</span>` : ''}
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <button onclick="loadSavedProfile('${item.id}')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition flex items-center gap-1">
-                                <i class="fa-solid fa-folder-open"></i> Mở lại
-                            </button>
-                            <button onclick="exportSavedProfileJson('${item.id}')" class="px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold rounded-lg transition" title="Tải tệp dự phòng .json">
-                                <i class="fa-solid fa-download"></i>
-                            </button>
-                            <button onclick="deleteSavedProfile('${item.id}')" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold rounded-lg transition" title="Xóa hồ sơ">
-                                <i class="fa-solid fa-trash-can"></i>
-                            </button>
-                        </div>
+            let pill = document.getElementById('dy-progress-pill');
+            if (!pill) {
+                pill = document.createElement('div');
+                pill.id = 'dy-progress-pill';
+                applyDynamicIslandStyle(pill, true);
+                pill.className = 'pointer-events-auto relative overflow-hidden text-white px-4 py-1.5 rounded-full border border-white/25 text-xs font-semibold flex items-center gap-2 transition-all duration-300 whitespace-nowrap max-w-[90vw]';
+                pill.innerHTML = `
+                    <i class="fa-solid fa-spinner fa-spin text-sky-300 shrink-0"></i>
+                    <span id="dy-progress-text" class="truncate max-w-[66vw]"></span>
+                    <span id="dy-progress-pct" class="hidden shrink-0 text-[11px] font-bold text-sky-200 bg-white/15 px-1.5 py-0.5 rounded-full leading-none"></span>
+                    <div id="dy-progress-track" class="hidden absolute bottom-0 left-0 right-0 h-[2.5px] bg-white/15">
+                        <div id="dy-progress-fill" class="h-full bg-gradient-to-r from-sky-400 via-blue-400 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
                     </div>
                 `;
-            }).join('');
+                container.appendChild(pill);
+            } else {
+                applyDynamicIslandStyle(pill, true);
+            }
+
+            const textEl = document.getElementById('dy-progress-text');
+            const pctEl = document.getElementById('dy-progress-pct');
+            const trackEl = document.getElementById('dy-progress-track');
+            const fillEl = document.getElementById('dy-progress-fill');
+
+            if (textEl) textEl.textContent = String(message || '').replace(/<[^>]*>/g, '').trim();
+            if (typeof pct === 'number' && Number.isFinite(pct)) {
+                const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+                if (pctEl) {
+                    pctEl.textContent = `${clamped}%`;
+                    pctEl.classList.remove('hidden');
+                }
+                if (trackEl) trackEl.classList.remove('hidden');
+                if (fillEl) fillEl.style.width = `${clamped}%`;
+            } else {
+                if (pctEl) pctEl.classList.add('hidden');
+                if (trackEl) trackEl.classList.add('hidden');
+            }
+        }
+
+        // Ẩn thanh tiến độ trên Dynamic Island khi tác vụ kết thúc
+        function hideDynamicProgress() {
+            const pill = document.getElementById('dy-progress-pill');
+            if (!pill) return;
+            pill.classList.add('opacity-0', '-translate-y-2', 'scale-95');
+            setTimeout(() => {
+                if (pill.parentNode) pill.remove();
+            }, 250);
         }
 
         function showToast(message, type = 'info') {
@@ -1344,14 +1467,9 @@
                 info: 'fa-circle-info text-sky-400'
             };
             const toast = document.createElement('div');
-            const alpha = (appState.toastOpacity || 60) / 100;
-            // Hiệu ứng kính lỏng (Liquid Glass): nền đen trong mờ bóng loáng, blur sâu và viền sáng phản chiếu
-            toast.style.background = `linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(15, 15, 20, ${alpha}) 45%, rgba(0, 0, 0, ${Math.min(1, alpha + 0.12)}) 100%)`;
-            toast.style.backdropFilter = 'blur(18px) saturate(180%)';
-            toast.style.webkitBackdropFilter = 'blur(18px) saturate(180%)';
-            toast.style.boxShadow = '0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.45), inset 0 -1px 1px rgba(255, 255, 255, 0.08)';
+            applyDynamicIslandStyle(toast, false);
             toast.className = `pointer-events-auto text-white px-4 py-1.5 rounded-full border border-white/25 text-xs font-semibold flex items-center gap-2 transition-all duration-300 transform -translate-y-2 scale-95 opacity-0 whitespace-nowrap max-w-[90vw] truncate`;
-            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} shrink-0 drop-shadow-sm"></i><span class="truncate drop-shadow-sm">${message}</span>`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} shrink-0"></i><span class="truncate">${message}</span>`;
             container.appendChild(toast);
 
             requestAnimationFrame(() => {
@@ -1983,6 +2101,7 @@
                 statusEl.textContent = `⏳ Đang đọc Đặc tả mới: ${file.name}...`;
                 statusEl.classList.remove('hidden');
             }
+            showDynamicProgress(`Đang đọc Đặc tả: ${file.name}...`);
             try {
                 const arrayBuffer = await file.arrayBuffer();
                 const htmlRes = await mammoth.convertToHtml({ arrayBuffer });
@@ -2002,7 +2121,7 @@
                     const c = cleanYccd(added);
                     if (!c) return existing || '';
                     if (!existing) return c;
-                    return existing.includes(c) ? existing : `${existing}; ${c}`;
+                    return existing.includes(c) ? existing : `${existing}\n${c}`;
                 };
 
                 tables.forEach(tbl => {
@@ -2106,28 +2225,44 @@
                 });
                         if (parsedTopics.length > 0) {
                     const filteredParsed = parsedTopics.filter(t => !isNonExamInstructionalTopic(t.chapter, t.lesson));
-                    // Ưu tiên lấy trực tiếp nội dung, chủ đề và YCCĐ từ Bản đặc tả chuẩn của Bộ để lập Ma trận
-                    // Nếu đã nạp PL3 trước đó thì chỉ đối chiếu để mượn lại Số tiết và Giai đoạn (nửa đầu/nửa sau kỳ)
                     const oldTopics = Array.isArray(appState.topics) ? appState.topics : [];
+                    const normLessonKey = (str) => String(str || '')
+                        .toLowerCase()
+                        .replace(/^bài\s*\d+[\.\:\-]?\s*/i, '')
+                        .replace(/[.,;:!?()\[\]]+/g, ' ')
+                        .replace(/\s+/g, ' ')
+                        .trim();
+
                     if (oldTopics.length > 0) {
-                        filteredParsed.forEach(sp => {
-                            const sNorm = sp.lesson.toLowerCase().replace(/^bài\s*\d+[\.\:\-]?\s*/i, '').trim();
-                            const matchedOld = oldTopics.find(t => {
-                                const tNorm = t.lesson.toLowerCase().replace(/^bài\s*\d+[\.\:\-]?\s*/i, '').trim();
-                                return sNorm && tNorm && (sNorm.includes(tNorm) || tNorm.includes(sNorm));
+                        // ĐÃ CÓ DANH SÁCH TỪ PL3: tuyệt đối không thêm/xóa/sửa bài học, chỉ điền YCCĐ vào đúng bài khớp
+                        let matchedCount = 0;
+                        oldTopics.forEach(t => {
+                            const tNumMatch = String(t.lesson || '').match(/bài\s*(\d+)/i);
+                            const tNorm = normLessonKey(t.lesson);
+                            const matchedSp = filteredParsed.find(sp => {
+                                const sNumMatch = String(sp.lesson || '').match(/bài\s*(\d+)/i);
+                                if (tNumMatch && sNumMatch && tNumMatch[1] === sNumMatch[1]) return true;
+                                const sNorm = normLessonKey(sp.lesson);
+                                return tNorm && sNorm && (tNorm.includes(sNorm) || sNorm.includes(tNorm));
                             });
-                            if (matchedOld) {
-                                if (matchedOld.periods) sp.periods = matchedOld.periods;
-                                if (matchedOld.halfTerm) sp.halfTerm = matchedOld.halfTerm;
-                                if (matchedOld.subSubject && sp.subSubject === 'KHTN') sp.subSubject = matchedOld.subSubject;
+                            if (matchedSp) {
+                                if (matchedSp.yccd_nb) t.yccd_nb = matchedSp.yccd_nb;
+                                if (matchedSp.yccd_th) t.yccd_th = matchedSp.yccd_th;
+                                if (matchedSp.yccd_vd) t.yccd_vd = matchedSp.yccd_vd;
+                                matchedCount++;
                             }
                         });
+                        renderTopicsTable();
+                        if (statusEl) statusEl.textContent = `✓ Đã chỉ điền YCCĐ cho ${matchedCount}/${oldTopics.length} bài học PL3 (giữ nguyên danh sách): ${file.name}`;
+                        showToast(`Đã điền YCCĐ cho ${matchedCount}/${oldTopics.length} bài học từ PL3, giữ nguyên bài học & số tiết!`, 'success');
+                    } else {
+                        // Chưa có PL3 trước đó: nạp trực tiếp danh sách từ Bản đặc tả (đã lọc bỏ thiết bị)
+                        appState.topics = filteredParsed;
+                        appState.questions = [];
+                        renderTopicsTable();
+                        if (statusEl) statusEl.textContent = `✓ Đã nạp Bản đặc tả chuẩn (${filteredParsed.length} bài học): ${file.name}`;
+                        showToast(`Đã nạp ${filteredParsed.length} bài học từ Bản đặc tả chuẩn (đã lọc thiết bị)!`, 'success');
                     }
-                    appState.topics = filteredParsed;
-                    appState.questions = [];
-                    renderTopicsTable();
-                    if (statusEl) statusEl.textContent = `✓ Đã ưu tiên Bản đặc tả chuẩn (${filteredParsed.length} bài học): ${file.name}`;
-                    showToast(`Đã ưu tiên lấy ${filteredParsed.length} bài học từ Bản đặc tả chuẩn của Bộ để lập Ma trận!`, 'success');
                 } else if (appState.apiKey && rawRes.value) {
                     appState.pl3RawTexts = [rawRes.value, '', ''];
                     appState.topics = [];
@@ -2140,6 +2275,7 @@
                 }
             } catch (err) {
                 console.error(err);
+                hideDynamicProgress();
                 showToast('Lỗi đọc file Đặc tả: ' + err.message, 'error');
             }
         }
@@ -2286,7 +2422,7 @@
             const origHtml = btn.innerHTML;
             btn.disabled = true;
             btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Đang phân tích PL3...</span>`;
-
+            showDynamicProgress('Đang bóc tách nội dung Phụ lục 3...');
             try {
                 if (appState.apiKey) {
                     const weekFrom = Number(document.getElementById('week-from').value) || 1;
@@ -2399,60 +2535,8 @@ Dữ liệu đầu vào:\n${combinedText}`;
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = origHtml;
+                if (document.getElementById('dy-progress-pill')) hideDynamicProgress();
             }
-        }
-
-        function renderTopicsTable() {
-            const tbody = document.getElementById('topics-table-body');
-            if (!tbody) return;
-            if (appState.topics.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400 italic">Chưa có đơn vị kiến thức nào. Hãy nạp file Phụ lục 3 (.docx), nạp Bản đặc tả mẫu (.docx) hoặc bấm "+ Thêm bài học".</td></tr>`;
-                return;
-            }
-            tbody.innerHTML = appState.topics.map((t, idx) => `
-                <tr class="hover:bg-slate-50/80 transition">
-                    <td class="p-2.5 text-center">
-                        <input type="checkbox" ${t.selected ? 'checked' : ''} onchange="appState.topics[${idx}].selected = this.checked" class="w-4 h-4 rounded text-blue-600">
-                    </td>
-                    <td class="p-2">
-                        <input type="text" value="${escapeHtml(t.subSubject)}" onchange="appState.topics[${idx}].subSubject = this.value" class="w-full px-2 py-1 border border-slate-200 rounded-lg text-xs font-semibold">
-                    </td>
-                    <td class="p-2">
-                        <input type="text" value="${escapeHtml(t.chapter)}" onchange="appState.topics[${idx}].chapter = this.value" class="w-full px-2 py-1 border border-slate-200 rounded-lg text-xs">
-                    </td>
-                    <td class="p-2">
-                        <input type="text" value="${escapeHtml(t.lesson)}" onchange="appState.topics[${idx}].lesson = this.value" class="w-full px-2 py-1 border border-slate-200 rounded-lg text-xs font-medium">
-                    </td>
-                    <td class="p-2 text-center">
-                        <select onchange="appState.topics[${idx}].halfTerm = this.value" class="px-1.5 py-1 border border-slate-200 rounded-lg text-[11px] font-semibold bg-white">
-                            <option value="first" ${(t.halfTerm || 'first') === 'first' ? 'selected' : ''}>Nửa đầu kỳ</option>
-                            <option value="second" ${t.halfTerm === 'second' ? 'selected' : ''}>Nửa sau kỳ</option>
-                        </select>
-                    </td>
-                    <td class="p-2 text-center">
-                        <input type="number" min="1" max="30" value="${t.periods}" onchange="appState.topics[${idx}].periods = Number(this.value) || 1" class="w-14 px-1.5 py-1 border border-slate-200 rounded-lg text-xs text-center font-bold">
-                    </td>
-                    <td class="p-2 space-y-1">
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 shrink-0">Biết</span>
-                            <input type="text" value="${escapeHtml(t.yccd_nb)}" onchange="appState.topics[${idx}].yccd_nb = this.value" class="w-full px-2 py-0.5 border border-slate-200 rounded text-xs">
-                        </div>
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 shrink-0">Hiểu</span>
-                            <input type="text" value="${escapeHtml(t.yccd_th)}" onchange="appState.topics[${idx}].yccd_th = this.value" class="w-full px-2 py-0.5 border border-slate-200 rounded text-xs">
-                        </div>
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 shrink-0">VD</span>
-                            <input type="text" value="${escapeHtml(t.yccd_vd)}" onchange="appState.topics[${idx}].yccd_vd = this.value" class="w-full px-2 py-0.5 border border-slate-200 rounded text-xs">
-                        </div>
-                    </td>
-                    <td class="p-2 text-center">
-                        <button onclick="removeTopicRow(${idx})" class="text-slate-400 hover:text-rose-600 p-1 transition" title="Xóa dòng">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </button>
-                    </td>
-                </tr>
-            `).join('');
         }
 
         function clearAllTopics() {
@@ -2460,6 +2544,220 @@ Dữ liệu đầu vào:\n${combinedText}`;
             appState.questions = [];
             renderTopicsTable();
             showToast('Đã xóa toàn bộ đơn vị kiến thức cũ!', 'info');
+        }
+
+        // Thêm một dòng bài học mới vào bảng mục 4 ở Bước 1
+        function addTopicRow() {
+            const subjType = document.getElementById('subject-type')?.value || '';
+            const defaultSub = subjType === 'khtn' ? 'Vật lí' : (document.getElementById('meta-subject-grade')?.value || 'Môn học');
+            appState.topics.push({
+                id: 't_manual_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                selected: true,
+                subSubject: defaultSub,
+                chapter: 'Chủ đề mới',
+                lesson: 'Bài học mới',
+                halfTerm: 'first',
+                periods: 2,
+                yccd_nb: '',
+                yccd_th: '',
+                yccd_vd: '',
+                counts: { p1_nb: 0, p1_th: 0, p1_vd: 0, p2_nb: 0, p2_th: 0, p2_vd: 0, p3_nb: 0, p3_th: 0, p3_vd: 0, p4_nb: 0, p4_th: 0, p4_vd: 0 }
+            });
+            renderTopicsTable();
+            showToast('Đã thêm 1 dòng bài học mới.', 'success');
+        }
+
+        // Xóa 1 dòng bài học theo chỉ số
+        function removeTopicRow(idx) {
+            if (idx < 0 || idx >= appState.topics.length) return;
+            appState.topics.splice(idx, 1);
+            renderTopicsTable();
+            showToast('Đã xóa dòng bài học.', 'info');
+        }
+
+        // Đọc trọng số điểm cho 4 phần cấu trúc đề từ thanh cấu hình
+        function getPointWeights() {
+            const readNum = (id, fallback) => {
+                const el = document.getElementById(id);
+                const val = el ? parseFloat(el.value) : NaN;
+                return Number.isFinite(val) && val >= 0 ? val : fallback;
+            };
+            return {
+                p1: readNum('pts-p1', 0.25),
+                p2: readNum('pts-p2', 0.25),
+                p3: readNum('pts-p3', 0.5),
+                p4: readNum('pts-p4', 0.5)
+            };
+        }
+
+        // Các hàm hỗ trợ kéo - thả trực tiếp trên ô bảng Ma trận
+        function handleDragOver(event) {
+            event.preventDefault();
+            event.currentTarget.classList.add('drop-zone-active');
+        }
+
+        function handleDragLeave(event) {
+            event.currentTarget.classList.remove('drop-zone-active');
+        }
+
+        function handleDropOnCell(event, topicId, key) {
+            event.preventDefault();
+            event.currentTarget.classList.remove('drop-zone-active');
+            const topic = appState.topics.find(t => t.id === topicId);
+            if (!topic) return;
+            if (!topic.counts) topic.counts = { p1_nb: 0, p1_th: 0, p1_vd: 0, p2_nb: 0, p2_th: 0, p2_vd: 0, p3_nb: 0, p3_th: 0, p3_vd: 0, p4_nb: 0, p4_th: 0, p4_vd: 0 };
+            topic.counts[key] = (Number(topic.counts[key]) || 0) + 1;
+            renderMatrixTable(true);
+        }
+
+        // Tự động áp khung Yêu cầu cần đạt chuẩn Bộ (chỉ điền YCCĐ, giữ nguyên bài học & số tiết)
+        function applyStandardKhtnSpec() {
+            if (!Array.isArray(appState.topics) || appState.topics.length === 0) {
+                showToast('Chưa có bài học nào! Hãy nạp PL3 hoặc nạp mẫu trước khi áp Đặc tả chuẩn Bộ.', 'warning');
+                return;
+            }
+
+            const grade = String(document.getElementById('meta-grade')?.value || '').trim();
+
+            // Bộ YCCĐ chuẩn KHTN 7 (Bài 1 – Bài 42) theo tệp Bang_YCCD_KHTN_7_Theo_Bai.docx
+            const khtn7Dict = [
+                { kw: /phương pháp và kĩ thuật học tập/i, nb: 'Trình bày được một số phương pháp và kĩ năng trong học tập môn Khoa học tự nhiên.', th: 'Thực hiện được các kĩ năng tiến trình: quan sát, phân loại, liên kết, đo, dự báo. Sử dụng được một số dụng cụ đo (trong nội dung môn Khoa học tự nhiên 7).', vd: 'Làm được báo cáo, thuyết trình.' },
+                { kw: /\bnguyên tử\b|\bnguyên tố hóa học\b|\bnguyên tố hoá học\b/i, nb: 'Trình bày được mô hình nguyên tử của Rutherford – Bohr (mô hình sắp xếp electron trong các lớp vỏ nguyên tử). Nêu được khối lượng của một nguyên tử theo đơn vị quốc tế amu (đơn vị khối lượng nguyên tử). Phát biểu được khái niệm về nguyên tố hoá học và kí hiệu nguyên tố hoá học.', th: 'Viết được công thức hoá học và đọc được tên của 20 nguyên tố đầu tiên.', vd: '' },
+                { kw: /bảng tuần hoàn/i, nb: 'Nêu được các nguyên tắc xây dựng bảng tuần hoàn các nguyên tố hoá học. Mô tả được cấu tạo bảng tuần hoàn gồm: ô, nhóm, chu kì.', th: 'Sử dụng được bảng tuần hoàn để chỉ ra các nhóm nguyên tố/nguyên tố kim loại, các nhóm nguyên tố/nguyên tố phi kim, nhóm nguyên tố khí hiếm trong bảng tuần hoàn.', vd: '' },
+                { kw: /phân tử\s*[-–]\s*đơn chất|đơn chất.*hợp chất/i, nb: 'Nêu được khái niệm phân tử, đơn chất, hợp chất.', th: 'Đưa ra được một số ví dụ về đơn chất và hợp chất. Tính được khối lượng phân tử theo đơn vị amu.', vd: '' },
+                { kw: /liên kết hóa học|liên kết hoá học/i, nb: '', th: 'Nêu được mô hình sắp xếp electron trong vỏ nguyên tử của một số nguyên tố khí hiếm; sự hình thành liên kết cộng hoá trị theo nguyên tắc dùng chung electron để tạo ra lớp vỏ electron của nguyên tố khí hiếm (Áp dụng được cho các phân tử đơn giản như H₂, Cl₂, NH₃, H₂O, CO₂, N₂,…). Nêu được sự hình thành liên kết ion theo nguyên tắc cho và nhận electron để tạo ra ion có lớp vỏ electron của nguyên tố khí hiếm (Áp dụng cho phân tử đơn giản như NaCl, MgO,…). Chỉ ra được sự khác nhau về một số tính chất của chất ion và chất cộng hoá trị.', vd: '' },
+                { kw: /hóa trị|hoá trị|công thức hóa học|công thức hoá học/i, nb: 'Trình bày được khái niệm về hoá trị (cho chất cộng hoá trị). Cách viết công thức hoá học. Nêu được mối liên hệ giữa hoá trị của nguyên tố với công thức hoá học.', th: 'Viết được công thức hoá học của một số chất và hợp chất đơn giản thông dụng. Tính được phần trăm (%) nguyên tố trong hợp chất khi biết công thức hoá học của hợp chất.', vd: 'Xác định được công thức hoá học của hợp chất dựa vào phần trăm (%) nguyên tố và khối lượng phân tử.' },
+                { kw: /tốc độ chuyển động|bài 8\b/i, nb: 'Nêu được ý nghĩa vật lí của tốc độ. Liệt kê được một số đơn vị đo tốc độ thường dùng.', th: 'Tốc độ = quãng đường vật đi / thời gian đi quãng đường đó.', vd: 'Xác định được tốc độ qua quãng đường vật đi được trong khoảng thời gian tương ứng. Xác định được tốc độ trung bình qua quãng đường vật đi được trong khoảng thời gian tương ứng.' },
+                { kw: /đo tốc độ|an toàn giao thông|bài 9\b|bài 11\b/i, nb: '', th: 'Mô tả được sơ lược cách đo tốc độ bằng đồng hồ bấm giây và cổng quang điện trong dụng cụ thực hành ở nhà trường; thiết bị “bắn tốc độ” trong kiểm tra tốc độ các phương tiện giao thông.', vd: 'Dựa vào tranh ảnh (hoặc học liệu điện tử) thảo luận để nêu được ảnh hưởng của tốc độ trong an toàn giao thông.' },
+                { kw: /đồ thị quãng đường/i, nb: '', th: 'Vẽ được đồ thị quãng đường – thời gian cho chuyển động thẳng.', vd: 'Từ đồ thị quãng đường – thời gian cho trước, tìm được quãng đường vật đi (hoặc tốc độ, hay thời gian chuyển động của vật).' },
+                { kw: /sóng âm/i, nb: 'Nêu được đơn vị của tần số là hertz (kí hiệu là Hz).', th: 'Mô tả được các bước tiến hành thí nghiệm tạo sóng âm (như gảy đàn, gõ vào thanh kim loại,...). Giải thích được sự truyền sóng âm trong không khí.', vd: 'Thực hiện thí nghiệm tạo sóng âm (như gảy đàn, gõ vào thanh kim loại,...) để chứng tỏ được sóng âm có thể truyền được trong chất rắn, lỏng, khí. Từ hình ảnh hoặc đồ thị xác định được biên độ và tần số sóng âm.' },
+                { kw: /độ to và độ cao/i, nb: 'Nêu được sự liên quan của độ to của âm với biên độ âm.', th: '', vd: 'Sử dụng nhạc cụ (hoặc học liệu điện tử, dao động kí) chứng tỏ được độ cao của âm có liên hệ với tần số âm. Thiết kế được một nhạc cụ bằng các vật liệu phù hợp sao cho có đầy đủ các nốt trong một quãng tám (ứng với các nốt: đồ, rê, mi, pha, son, la, si, đố) và sử dụng nhạc cụ này để biểu diễn một bài nhạc đơn giản.' },
+                { kw: /phản xạ âm|ô nhiễm tiếng ồn/i, nb: 'Lấy được ví dụ về vật phản xạ âm tốt, vật phản xạ âm kém.', th: 'Giải thích được một số hiện tượng đơn giản thường gặp trong thực tế về sóng âm.', vd: 'Đề xuất được phương án đơn giản để hạn chế tiếng ồn ảnh hưởng đến sức khoẻ.' },
+                { kw: /năng lượng ánh sáng|tia sáng|vùng tối/i, nb: 'Nêu được ánh sáng là một dạng của năng lượng.', th: 'Mô tả được các bước tiến hành thí nghiệm thu được năng lượng ánh sáng. Mô tả được các bước tiến hành thí nghiệm tạo ra được mô hình tia sáng bằng một chùm sáng hẹp song song.', vd: 'Thực hiện được thí nghiệm thu được năng lượng ánh sáng. Thực hiện được thí nghiệm tạo ra được mô hình tia sáng bằng một chùm sáng hẹp song song. Vẽ được hình biểu diễn vùng tối do nguồn sáng rộng và vùng tối do nguồn sáng hẹp.' },
+                { kw: /sự phản xạ ánh sáng/i, nb: 'Nêu được các khái niệm: tia sáng tới, tia sáng phản xạ, pháp tuyến, góc tới, góc phản xạ, mặt phẳng tới, ảnh. Phát biểu được nội dung định luật phản xạ ánh sáng.', th: 'Phân biệt được phản xạ và phản xạ khuếch tán.', vd: 'Vẽ được hình biểu diễn định luật phản xạ ánh sáng. Thực hiện được thí nghiệm rút ra định luật phản xạ ánh sáng. Vận dụng được định luật phản xạ ánh sáng trong một số trường hợp đơn giản.' },
+                { kw: /ảnh của vật qua gương phẳng|gương phẳng/i, nb: 'Nêu được tính chất ảnh của vật qua gương phẳng.', th: '', vd: 'Dựng được ảnh của một vật tạo bởi gương phẳng. Dựng được ảnh của một hình bất kỳ tạo bởi gương phẳng. Thiết kế và chế tạo được sản phẩm đơn giản ứng dụng định luật phản xạ ánh sáng và tính chất ảnh của vật tạo bởi gương phẳng (như kính tiềm vọng, kính vạn hoa,…).' },
+                { kw: /\bnam châm\b(?!.*điện)/i, nb: 'Xác định được cực Bắc và cực Nam của một thanh nam châm. Nêu được sự tương tác giữa các từ cực của hai nam châm.', th: 'Mô tả được hiện tượng chứng tỏ nam châm vĩnh cửu có từ tính. Mô tả được cấu tạo và hoạt động của la bàn.', vd: 'Tiến hành thí nghiệm để nêu được: Tác dụng của nam châm đến các vật liệu khác nhau; Sự định hướng của thanh nam châm (kim nam châm). Sử dụng la bàn để tìm được hướng địa lí.' },
+                { kw: /từ trường/i, nb: 'Nêu được vùng không gian bao quanh một nam châm (hoặc dây dẫn mang dòng điện), mà vật liệu có tính chất từ đặt trong nó chịu tác dụng lực từ, được gọi là từ trường. Nêu được khái niệm từ phổ và tạo được từ phổ bằng mạt sắt và nam châm. Nêu được khái niệm đường sức từ. Dựa vào ảnh (hoặc hình vẽ, đoạn phim khoa học) khẳng định được Trái Đất có từ trường. Nêu được cực Bắc địa từ và cực Bắc địa lí không trùng nhau.', th: '', vd: 'Vẽ được đường sức từ quanh một thanh nam châm.' },
+                { kw: /nam châm điện/i, nb: '', th: '', vd: 'Chế tạo được nam châm điện đơn giản và làm thay đổi được từ trường của nó bằng thay đổi dòng điện. Thiết kế và chế tạo được sản phẩm đơn giản ứng dụng nam châm điện (như xe thu gom đinh sắt, xe cần cẩu dùng nam châm điện, máy sưởi mini,…).' },
+                { kw: /khái quát về trao đổi chất/i, nb: 'Phát biểu được khái niệm trao đổi chất và chuyển hoá năng lượng. Nêu được vai trò trao đổi chất và chuyển hoá năng lượng trong cơ thể.', th: '', vd: '' },
+                { kw: /quang hợp/i, nb: 'Nêu được một số yếu tố chủ yếu ảnh hưởng đến quang hợp.', th: 'Mô tả được một cách tổng quát quá trình quang hợp ở tế bào lá cây: Nêu được vai trò lá cây với chức năng quang hợp. Nêu được khái niệm, nguyên liệu, sản phẩm của quang hợp. Viết được phương trình quang hợp (dạng chữ). Vẽ được sơ đồ diễn tả quang hợp diễn ra ở lá cây, qua đó nêu được quan hệ giữa trao đổi chất và chuyển hoá năng lượng.', vd: 'Vận dụng hiểu biết về quang hợp để giải thích được ý nghĩa thực tiễn của việc trồng và bảo vệ cây xanh. Tiến hành được thí nghiệm chứng minh quang hợp ở cây xanh.' },
+                { kw: /hô hấp tế bào|hô hấp ở thực vật|ảnh hưởng đến hô hấp/i, nb: 'Nêu được một số yếu tố chủ yếu ảnh hưởng đến hô hấp tế bào.', th: 'Mô tả được một cách tổng quát quá trình hô hấp ở tế bào (ở thực vật và động vật): Nêu được khái niệm; viết được phương trình hô hấp dạng chữ; thể hiện được hai chiều tổng hợp và phân giải.', vd: 'Nêu được một số vận dụng hiểu biết về hô hấp tế bào trong thực tiễn (ví dụ: bảo quản hạt cần phơi khô,...). Tiến hành được thí nghiệm về hô hấp tế bào ở thực vật thông qua sự nảy mầm của hạt.' },
+                { kw: /trao đổi khí/i, nb: '', th: 'Sử dụng hình ảnh để mô tả được quá trình trao đổi khí qua khí khổng của lá. Dựa vào hình vẽ mô tả được cấu tạo của khí khổng, nêu được chức năng của khí khổng. Dựa vào sơ đồ khái quát mô tả được con đường đi của khí qua các cơ quan của hệ hô hấp ở động vật (ví dụ ở người).', vd: '' },
+                { kw: /vai trò của nước|trao đổi nước|thân vận chuyển nước|thoát hơi nước/i, nb: 'Nêu được vai trò của nước và các chất dinh dưỡng đối với cơ thể sinh vật. Nêu được vai trò thoát hơi nước ở lá và hoạt động đóng, mở khí khổng trong quá trình thoát hơi nước. Nêu được một số yếu tố chủ yếu ảnh hưởng đến trao đổi nước và các chất dinh dưỡng ở thực vật.', th: 'Dựa vào sơ đồ (hoặc mô hình) nêu được thành phần hoá học và cấu trúc, tính chất của nước. Mô tả được quá trình trao đổi nước và các chất dinh dưỡng ở thực vật và động vật: con đường hấp thụ, vận chuyển nước và khoáng; phân biệt mạch gỗ và mạch rây; nhu cầu sử dụng nước ở động vật; con đường thu nhận và tiêu hoá thức ăn; quá trình vận chuyển các chất qua hai vòng tuần hoàn ở người.', vd: 'Tiến hành được thí nghiệm chứng minh thân vận chuyển nước và lá thoát hơi nước. Vận dụng được những hiểu biết về trao đổi chất và chuyển hoá năng lượng ở thực vật và động vật vào thực tiễn.' },
+                { kw: /cảm ứng|tập tính/i, nb: 'Phát biểu được khái niệm cảm ứng ở sinh vật. Nêu được vai trò cảm ứng đối với sinh vật. Phát biểu được khái niệm tập tính ở động vật. Nêu được vai trò của tập tính đối với động vật.', th: 'Trình bày được cách làm thí nghiệm chứng minh tính cảm ứng ở thực vật (ví dụ hướng sáng, hướng nước, hướng tiếp xúc).', vd: 'Lấy được ví dụ về các hiện tượng cảm ứng ở sinh vật (ở thực vật và động vật) và tập tính ở động vật. Vận dụng được các kiến thức cảm ứng vào giải thích một số hiện tượng trong thực tiễn. Thực hành: quan sát, ghi chép và trình bày được kết quả quan sát một số tập tính của động vật.' },
+                { kw: /sinh trưởng và phát triển/i, nb: 'Phát biểu được khái niệm sinh trưởng và phát triển ở sinh vật.', th: 'Nêu được mối quan hệ giữa sinh trưởng và phát triển. Chỉ ra được mô phân sinh trên sơ đồ cắt ngang thân cây Hai lá mầm và trình bày được chức năng của mô phân sinh. Dựa vào hình vẽ vòng đời trình bày được các giai đoạn sinh trưởng và phát triển. Nêu được các nhân tố chủ yếu ảnh hưởng và một số ứng dụng trong thực tiễn.', vd: 'Tiến hành được thí nghiệm chứng minh cây có sự sinh trưởng. Thực hành quan sát và mô tả được sự sinh trưởng, phát triển ở một số thực vật, động vật. Vận dụng giải thích một số hiện tượng thực tiễn (tiêu diệt muỗi ở giai đoạn ấu trùng, phòng trừ sâu bệnh, chăn nuôi).' },
+                { kw: /sinh sản vô tính/i, nb: 'Phát biểu được khái niệm sinh sản ở sinh vật. Nêu được khái niệm sinh sản vô tính ở sinh vật. Nêu được vai trò của sinh sản vô tính trong thực tiễn.', th: 'Dựa vào hình ảnh hoặc mẫu vật, phân biệt được các hình thức sinh sản sinh dưỡng ở thực vật và sinh sản vô tính ở động vật. Lấy được ví dụ minh hoạ.', vd: 'Trình bày được các ứng dụng của sinh sản vô tính vào thực tiễn (nhân giống vô tính cây, nuôi cấy mô).' },
+                { kw: /sinh sản hữu tính/i, nb: 'Nêu được khái niệm sinh sản hữu tính ở sinh vật. Nêu được vai trò của sinh sản hữu tính.', th: 'Phân biệt được sinh sản vô tính và sinh sản hữu tính. Dựa vào sơ đồ mô tả được quá trình sinh sản hữu tính ở thực vật (hoa lưỡng tính, hoa đơn tính; thụ phấn, thụ tinh, lớn lên của quả) và ở động vật (đẻ con và đẻ trứng).', vd: 'Nêu được một số ứng dụng của sinh sản hữu tính trong thực tiễn.' },
+                { kw: /yếu tố ảnh hưởng và điều hòa|điều khiển sinh sản/i, nb: 'Nêu được một số yếu tố ảnh hưởng đến sinh sản ở sinh vật. Nêu được một số yếu tố ảnh hưởng đến điều hoà, điều khiển sinh sản ở sinh vật.', th: '', vd: 'Giải thích được vì sao phải bảo vệ một số loài côn trùng thụ phấn cho cây. Vận dụng được những hiểu biết về sinh sản hữu tính trong thực tiễn đời sống và chăn nuôi (thụ phấn nhân tạo, điều khiển số con, giới tính).' },
+                { kw: /thể thống nhất/i, nb: '', th: '', vd: 'Dựa vào sơ đồ mối quan hệ giữa tế bào với cơ thể và môi trường (tế bào – cơ thể – môi trường và sơ đồ quan hệ giữa các hoạt động sống: trao đổi chất và chuyển hoá năng lượng – sinh trưởng, phát triển – cảm ứng – sinh sản) chứng minh cơ thể sinh vật là một thể thống nhất.' }
+            ];
+
+            // Bộ YCCĐ chuẩn KHTN 9 (Bài 1 – Bài 51) theo tệp Bang_YCCD_KHTN_9_Theo_Bai.docx
+            const khtn9Dict = [
+                { kw: /nhận biết một số dụng cụ|thuyết trình một vấn đề khoa học|bài 1\b/i, nb: 'Nhận biết được một số dụng cụ và hoá chất sử dụng trong dạy học môn Khoa học tự nhiên 9.', th: 'Trình bày được các bước viết và trình bày báo cáo.', vd: 'Làm được bài thuyết trình một vấn đề khoa học.' },
+                { kw: /động năng|thế năng|bài 2\b/i, nb: 'Viết được biểu thức tính động năng của vật. Viết được biểu thức tính thế năng của vật ở gần mặt đất.', th: '', vd: 'Vận dụng công thức tính động năng để xác định các đại lượng còn lại trong công thức khi đã biết trước 2 đại lượng. Vận dụng công thức tính thế năng để xác định các đại lượng còn lại trong công thức khi đã biết trước 2 đại lượng.' },
+                { kw: /cơ năng|bài 3\b/i, nb: 'Nêu được cơ năng là tổng động năng và thế năng của vật.', th: '', vd: 'Vận dụng khái niệm cơ năng phân tích được sự chuyển hoá năng lượng trong một số trường hợp đơn giản. Vận dụng kiến thức “Định luật bảo toàn và chuyển hóa năng lượng”, chế tạo các vật dụng đơn giản phục vụ cho đời sống (ví dụ: mô hình máy phát điện gió, mô hình nhà máy thủy điện…).' },
+                { kw: /công và công suất|bài 4\b/i, nb: 'Liệt kê được một số đơn vị thường dùng đo công và công suất.', th: 'Phân tích ví dụ cụ thể để rút ra được: công có giá trị bằng lực nhân với quãng đường dịch chuyển theo hướng của lực, công suất là tốc độ thực hiện công.', vd: 'Tính được công và công suất trong một số trường hợp đơn giản: vận dụng công thức tính công, công suất để tìm một đại lượng khi biết giá trị của 2 đại lượng còn lại. Tính được công và công suất của một số trường hợp trong thực tế đời sống. Vận dụng, tổng hợp kiến thức “Công và công suất”, đề xuất các phương án giải quyết các vấn đề trong cuộc sống: khi đưa một vật lên cao, khi kéo 1 vật nặng…' },
+                { kw: /khúc xạ ánh sáng|bài 5\b/i, nb: 'Nêu được chiết suất có giá trị bằng tỉ số tốc độ ánh sáng trong không khí (hoặc chân không) với tốc độ ánh sáng trong môi trường. Phát biểu được định luật khúc xạ ánh sáng.', th: '', vd: 'Thực hiện thí nghiệm chứng tỏ được khi truyền từ môi trường này sang môi trường khác, tia sáng có thể bị khúc xạ (bị lệch khỏi phương truyền ban đầu). Thực hiện được thí nghiệm để rút ra định luật khúc xạ ánh sáng. Vận dụng được biểu thức $n = \\frac{\\sin i}{\\sin r}$ trong một số trường hợp đơn giản.' },
+                { kw: /phản xạ toàn phần|bài 6\b/i, nb: '', th: '', vd: 'Thực hiện thí nghiệm để rút ra được điều kiện xảy ra phản xạ toàn phần và xác định được góc tới hạn.' },
+                { kw: /lăng kính|bài 7\b/i, nb: 'Nêu được khái niệm về ánh sáng màu. Nêu được màu sắc của một vật được nhìn thấy phụ thuộc vào màu sắc của ánh sáng bị vật đó hấp thụ và phản xạ.', th: 'Vẽ được sơ đồ đường truyền của tia sáng qua lăng kính. Giải thích được một cách định tính sự tán sắc ánh sáng Mặt Trời qua lăng kính.', vd: 'Thực hiện thí nghiệm với lăng kính tạo được quang phổ của ánh sáng trắng qua lăng kính. Vận dụng kiến thức về sự truyền ánh sáng, màu sắc ánh sáng, giải thích được một số hiện tượng đơn giản thường gặp trong thực tế.' },
+                { kw: /thấu kính|đo tiêu cự|bài 8\b|bài 9\b/i, nb: 'Nêu được các khái niệm: quang tâm, trục chính, tiêu điểm chính và tiêu cự của thấu kính. Nêu được các đặc điểm về ảnh của một vật tạo bởi thấu kính hội tụ. Nhận biết được thấu kính phân kì. Nêu được các đặc điểm về ảnh của một vật tạo bởi thấu kính phân kì.', th: 'Giải thích được nguyên lí hoạt động của thấu kính bằng việc sử dụng sự khúc xạ của một số các lăng kính nhỏ. Mô tả được đường truyền của tia sáng đặc biệt qua thấu kính hội tụ. Giải thích được đặc điểm về ảnh của một vật tạo bởi thấu kính hội tụ.', vd: 'Tiến hành thí nghiệm rút ra được đường đi một số tia sáng qua thấu kính (tia qua quang tâm, tia song song trục chính). Thực hiện thí nghiệm khẳng định được: Ảnh thật là ảnh hứng được trên màn; ảnh ảo là ảnh không hứng được trên màn. Vẽ được ảnh qua thấu kính. Vẽ được sơ đồ tỉ lệ để giải các bài tập đơn giản về thấu kính hội tụ. Đo được tiêu cự của thấu kính hội tụ bằng dụng cụ thực hành. Giải bài tập nâng cao về thấu kính hội tụ (ví dụ: dịch chuyển thấu kính, ghép thấu kính).' },
+                { kw: /kính lúp|bài 10\b/i, nb: '', th: 'Mô tả được cấu tạo và sử dụng được kính lúp.', vd: '' },
+                { kw: /điện trở|định luật ohm|bài 11\b/i, nb: 'Nêu được (không yêu cầu thành lập): Công thức tính điện trở của một đoạn dây dẫn (theo độ dài, tiết diện, điện trở suất). Nêu được điện trở có tác dụng cản trở dòng điện trong mạch. Phát biểu được định luật Ôm đối với đoạn mạch có điện trở. Viết được công thức định luật Ohm: $I = \\frac{U}{R}$; Nêu ý nghĩa và đơn vị các đại lượng trong công thức.', th: 'Thực hiện thí nghiệm đơn giản để nêu được điện trở có tác dụng cản trở dòng điện trong mạch. Thực hiện thí nghiệm để xây dựng được định luật Ohm: cường độ dòng điện đi qua một đoạn dây dẫn tỉ lệ thuận với hiệu điện thế giữa hai đầu đoạn dây và tỉ lệ nghịch với điện trở của nó.', vd: 'Sử dụng công thức đã cho để tính được điện trở của một đoạn dây dẫn. Vận dụng công thức tính điện trở để giải một số bài tập nâng cao.' },
+                { kw: /đoạn mạch nối tiếp|song song|bài 12\b/i, nb: 'Nêu được công thức tính điện trở tương đương của đoạn mạch một chiều nối tiếp, song song. Biết được trong đoạn mạch nối tiếp: I = I₁ = I₂ = … = Iₙ; U = U₁ + U₂ + … + Uₙ. Biết được trong đoạn mạch song song: I = I₁ + I₂ + … + Iₙ; U = U₁ = U₂ = … = Uₙ. Viết được công thức tính điện trở tương đương của đoạn mạch gồm hai điện trở mắc nối tiếp (Rtđ = R₁ + R₂) và mắc song song.', th: 'Lắp được mạch điện và đo được giá trị cường độ dòng điện trong một đoạn mạch điện mắc nối tiếp, mắc song song.', vd: 'Thực hiện thí nghiệm để rút ra được: Trong đoạn mạch điện mắc nối tiếp, cường độ dòng điện là như nhau cho mọi điểm; trong đoạn mạch điện mắc song song, tổng cường độ dòng điện trong các nhánh bằng cường độ dòng điện chạy trong mạch chính. Sử dụng công thức đã cho để tính được điện trở tương đương và cường độ dòng điện trong đoạn mạch một chiều mắc nối tiếp, mắc song song trong một số trường hợp đơn giản; đoạn mạch hỗn hợp.' },
+                { kw: /năng lượng của dòng điện|công suất điện|bài 13\b/i, nb: 'Nêu được công suất điện định mức của dụng cụ điện (công suất mà dụng cụ tiêu thụ khi hoạt động bình thường). Lấy ví dụ để chứng tỏ được dòng điện có năng lượng.', th: '', vd: 'Tính được năng lượng của dòng điện và công suất điện trong trường hợp đơn giản.' },
+                { kw: /cảm ứng điện từ|tạo ra dòng điện xoay chiều|bài 14\b/i, nb: 'Biết rằng khi số đường sức từ xuyên qua tiết diện của cuộn dây dẫn kín biến thiên thì trong cuộn dây đó xuất hiện dòng điện cảm ứng. Nêu được khái niệm của dòng điện xoay chiều. Nêu được nguyên tắc tạo ra dòng điện xoay chiều (dòng điện luân phiên đổi chiều). Nêu được dấu hiệu chính để phân biệt dòng điện xoay chiều với dòng điện một chiều.', th: 'Thực hiện thí nghiệm để rút ra được: Khi số đường sức từ xuyên qua tiết diện của cuộn dây dẫn kín biến thiên thì trong cuộn dây đó xuất hiện dòng điện cảm ứng. Thực hiện thí nghiệm để nêu được nguyên tắc tạo ra dòng điện xoay chiều (dòng điện luân phiên đổi chiều).', vd: 'Vận dụng nguyên tắc tạo ra dòng điện xoay chiều để chế tạo được máy phát điện mini, vận hành và giải thích nguyên tắc hoạt động của nó.' },
+                { kw: /tác dụng của dòng điện xoay chiều|bài 15\b/i, nb: 'Nêu được các tác dụng của dòng điện xoay chiều.', th: 'Lấy được ví dụ chứng tỏ dòng điện xoay chiều có tác dụng nhiệt, phát sáng, tác dụng từ, tác dụng sinh lí.', vd: '' },
+                { kw: /vòng năng lượng trên trái đất|năng lượng hóa thạch|bài 16\b/i, nb: 'Nhận biết được các dạng năng lượng trên Trái Đất. Nêu được sơ lược ưu điểm và nhược điểm của năng lượng hoá thạch.', th: 'Mô tả vòng năng lượng trên Trái Đất để rút ra được: năng lượng của Trái Đất đến từ Mặt Trời. Lấy được ví dụ chứng tỏ việc đốt cháy các nhiên liệu hoá thạch có thể gây ô nhiễm môi trường.', vd: 'Thảo luận để chỉ ra được giá nhiên liệu phụ thuộc vào chi phí khai thác nó.' },
+                { kw: /năng lượng tái tạo|bài 17\b/i, nb: 'Nêu được sơ lược ưu điểm và nhược điểm của một số dạng năng lượng tái tạo (năng lượng Mặt Trời, năng lượng từ gió, năng lượng từ sóng biển, năng lượng từ dòng sông).', th: '', vd: 'Thảo luận để nêu được một số biện pháp sử dụng hiệu quả năng lượng và bảo vệ môi trường.' },
+                { kw: /tính chất chung của kim loại|bài 18\b/i, nb: 'Nêu được tính chất vật lí của kim loại.', th: 'Trình bày được tính chất hoá học cơ bản của kim loại: Tác dụng với phi kim (oxygen, lưu huỳnh, chlorine), nước hoặc hơi nước, dung dịch hydrochloric acid (axit clohiđric), dung dịch muối. Mô tả được một số khác biệt về tính chất giữa các kim loại thông dụng (nhôm, sắt, vàng...).', vd: '' },
+                { kw: /dãy hoạt động hóa học|bài 19\b/i, nb: 'Nêu được dãy hoạt động hoá học (K, Na, Ca, Mg, Al, Zn, Fe, Pb, H, Cu, Ag, Au). Trình bày được ý nghĩa của dãy hoạt động hoá học.', th: 'Tiến hành được một số thí nghiệm hoặc mô tả được thí nghiệm (qua hình vẽ hoặc học liệu điện tử thí nghiệm) khi cho kim loại tiếp xúc với nước, hydrochloric acid…', vd: '' },
+                { kw: /tách kim loại|hợp kim|bài 20\b/i, nb: 'Nêu được phương pháp tách kim loại theo mức độ hoạt động hoá học của chúng. Nêu được khái niệm hợp kim. Nêu được thành phần, tính chất đặc trưng của một số hợp kim phổ biến, quan trọng, hiện đại.', th: 'Trình bày được quá trình tách một số kim loại có nhiều ứng dụng, như: Tách sắt ra khỏi iron (III) oxide bởi carbon oxide; Tách nhôm ra khỏi aluminium oxide bởi phản ứng điện phân; Tách kẽm khỏi zinc sulfide bởi oxygen và carbon (than). Giải thích vì sao trong một số trường hợp thực tiễn, kim loại được sử dụng dưới dạng hợp kim. Trình bày được các giai đoạn cơ bản sản xuất gang và thép trong lò cao từ nguồn quặng chứa iron (III) oxide.', vd: '' },
+                { kw: /sự khác nhau cơ bản giữa phi kim và kim loại|bài 21\b/i, nb: 'Nêu được ứng dụng của một số đơn chất phi kim thiết thực trong cuộc sống (than, lưu huỳnh, khí chlorine…).', th: 'Chỉ ra được sự khác nhau cơ bản về một số tính chất giữa phi kim và kim loại: Khả năng dẫn điện, nhiệt độ nóng chảy, nhiệt độ sôi, khối lượng riêng; khả năng tạo ion dương, ion âm; phản ứng với oxygen tạo oxide acid, oxide base.', vd: '' },
+                { kw: /giới thiệu về hợp chất hữu cơ|bài 22\b/i, nb: 'Nêu được khái niệm hợp chất hữu cơ, hoá học hữu cơ. Nêu được khái niệm công thức phân tử, công thức cấu tạo và ý nghĩa của nó; đặc điểm cấu tạo hợp chất hữu cơ. Trình bày được sự phân loại sơ bộ hợp chất hữu cơ gồm hydrocarbon (hiđrocacbon) và dẫn xuất của hydrocarbon.', th: 'Phân biệt được chất vô cơ hay hữu cơ theo công thức phân tử.', vd: '' },
+                { kw: /\balkane\b|bài 23\b/i, nb: 'Nêu được khái niệm hydrocarbon, alkane. Trình bày được ứng dụng làm nhiên liệu của alkane trong thực tiễn.', th: 'Viết được công thức cấu tạo và gọi tên được một số alkane (ankan) đơn giản và thông dụng (C₁ – C₄). Viết được phương trình hoá học phản ứng đốt cháy của butane. Tiến hành được (hoặc quan sát qua học liệu điện tử) thí nghiệm đốt cháy butane từ đó rút ra được tính chất hoá học cơ bản của alkane.', vd: '' },
+                { kw: /\balkene\b|bài 24\b/i, nb: 'Nêu được khái niệm về alkene. Nêu được tính chất vật lí của ethylene. Trình bày được một số ứng dụng của ethylene: tổng hợp ethylic alcohol, tổng hợp nhựa polyethylene (PE).', th: 'Viết được công thức cấu tạo của ethylene. Trình bày được tính chất hoá học của ethylene (phản ứng cháy, phản ứng làm mất màu nước bromine, phản ứng trùng hợp). Viết được các phương trình hoá học xảy ra. Tiến hành được thí nghiệm (hoặc quan sát thí nghiệm) của ethylene: phản ứng đốt cháy, phản ứng làm mất màu nước bromine, quan sát và giải thích được tính chất hoá học cơ bản của alkene.', vd: '' },
+                { kw: /nguồn nhiên liệu|bài 25\b/i, nb: 'Nêu được khái niệm, thành phần, trạng thái tự nhiên của dầu mỏ, khí thiên nhiên và khí mỏ dầu. Nêu được khái niệm về nhiên liệu, các dạng nhiên liệu phổ biến (rắn, lỏng, khí).', th: 'Trình bày được phương pháp khai thác dầu mỏ, khí thiên nhiên và khí mỏ dầu; một số sản phẩm chế biến từ dầu mỏ; ứng dụng của dầu mỏ và khí thiên nhiên (là nguồn nhiên liệu và nguyên liệu quý trong công nghiệp).', vd: 'Trình bày được cách sử dụng nhiên liệu (gas, dầu hỏa, than...), từ đó có cách ứng xử thích hợp đối với việc sử dụng nhiên liệu trong cuộc sống.' },
+                { kw: /ethylic alcohol|bài 26\b/i, nb: 'Nêu được khái niệm và ý nghĩa của độ cồn. Nêu được ứng dụng của ethylic alcohol (dung môi, nhiên liệu,…). Trình bày được tác hại của việc lạm dụng rượu bia. Quan sát mẫu vật hoặc hình ảnh, trình bày được một số tính chất vật lí của ethylic alcohol: trạng thái, màu sắc, mùi vị, tính tan, khối lượng riêng, nhiệt độ sôi.', th: 'Viết được công thức phân tử, công thức cấu tạo và nêu được đặc điểm cấu tạo của ethylic alcohol. Trình bày được tính chất hoá học của ethylic alcohol: phản ứng cháy, phản ứng với natri. Viết được các phương trình hoá học xảy ra. Tiến hành được (hoặc quan sát qua video) thí nghiệm phản ứng cháy, phản ứng với natri của ethylic alcohol, nêu và giải thích hiện tượng thí nghiệm, nhận xét và rút ra kết luận về tính chất hoá học cơ bản của ethylic alcohol. Trình bày được phương pháp điều chế ethylic alcohol từ tinh bột và từ ethylene.', vd: '' },
+                { kw: /acetic acid|bài 27\b/i, nb: 'Nêu được khái niệm ester và phản ứng ester hoá. Trình bày được ứng dụng của acetic acid (làm nguyên liệu, làm giấm). Quan sát mẫu vật hoặc hình ảnh, trình bày được một số tính chất vật lí của acetic acid: trạng thái, màu sắc, mùi vị, tính tan, khối lượng riêng, nhiệt độ sôi.', th: 'Quan sát mô hình hoặc hình vẽ, viết được công thức phân tử, công thức cấu tạo; nêu được đặc điểm cấu tạo của acetic acid. Trình bày được tính chất hoá học của acetic acid: phản ứng với quỳ tím, đá vôi, kim loại, oxide kim loại, base, phản ứng cháy, phản ứng ester hoá, viết được các phương trình hoá học xảy ra. Tiến hành được (hoặc quan sát qua video) thí nghiệm của acetic acid, nhận xét, rút ra được tính chất hoá học cơ bản của acetic acid. Trình bày được phương pháp điều chế acetic acid bằng cách lên men ethylic alcohol, viết được các phương trình hoá học xảy ra.', vd: '' },
+                { kw: /\blipid\b|chất béo|bài 28\b/i, nb: 'Nêu được khái niệm lipid, khái niệm chất béo, trạng thái thiên nhiên, công thức tổng quát của chất béo đơn giản là (R–COO)₃C₃H₅, đặc điểm cấu tạo. Trình bày được tính chất vật lí của chất béo (trạng thái, tính tan). Nêu được vai trò của lipid tham gia vào cấu tạo tế bào và tích lũy năng lượng trong cơ thể. Trình bày được ứng dụng của chất béo.', th: 'Trình bày được tính chất hoá học (phản ứng xà phòng hoá), viết được phương trình hoá học xảy ra.', vd: 'Đề xuất biện pháp sử dụng chất béo cho phù hợp trong việc ăn uống hàng ngày để có cơ thể khoẻ mạnh, tránh được bệnh béo phì.' },
+                { kw: /carbohydrate|glucose|saccharose|bài 29\b/i, nb: 'Nêu được thành phần nguyên tố, công thức chung của carbohydrate. Nêu được công thức phân tử, trạng thái tự nhiên, tính chất vật lí (trạng thái, màu sắc, mùi, vị, tính tan, khối lượng riêng) của glucose và saccharose. Trình bày được vai trò và ứng dụng của glucose và saccharose.', th: 'Trình bày được tính chất hoá học của glucose (phản ứng tráng bạc, phản ứng lên men rượu), của saccharose (phản ứng thuỷ phân có xúc tác axit hoặc enzyme), viết được các phương trình hoá học xảy ra dưới dạng công thức phân tử. Tiến hành được thí nghiệm (hoặc quan sát thí nghiệm) phản ứng tráng bạc của glucose.', vd: 'Nhận biết được các loại thực phẩm giàu saccharose và hoa quả giàu glucose. Ý thức được tầm quan trọng của việc sử dụng hợp lí saccharose.' },
+                { kw: /tinh bột|cellulose|bài 30\b/i, nb: 'Nêu được trạng thái tự nhiên, tính chất vật lí của tinh bột và cellulose. Nêu được tầm quan trọng của sự tạo thành tinh bột, cellulose trong cây xanh.', th: 'Trình bày được ứng dụng của tinh bột và cellulose trong đời sống và sản xuất, sự tạo thành tinh bột, cellulose và vai trò của chúng trong cây xanh. Trình bày được tính chất hoá học của tinh bột và cellulose (xenlulozơ): phản ứng thuỷ phân; hồ tinh bột có phản ứng màu với iodine (iot), viết được các phương trình hoá học của phản ứng thuỷ phân dưới dạng công thức phân tử. Tiến hành được (hoặc quan sát qua video) thí nghiệm phản ứng thuỷ phân; phản ứng màu với iodine.', vd: 'Nhận biết được các loại lương thực, thực phẩm giàu tinh bột và biết cách sử dụng hợp lí tinh bột.' },
+                { kw: /\bprotein\b|bài 31\b/i, nb: 'Nêu được khái niệm, đặc điểm cấu tạo phân tử (do nhiều amino acid tạo nên, liên kết peptit) và khối lượng phân tử của protein. Trình bày được vai trò của protein đối với cơ thể con người.', th: 'Trình bày được tính chất hoá học của protein: Phản ứng thuỷ phân có xúc tác acid, base hoặc enzyme, bị đông tụ khi có tác dụng của acid, base hoặc nhiệt độ; dễ bị phân huỷ khi đun nóng mạnh. Tiến hành được (hoặc quan sát qua video) thí nghiệm của protein: bị đông tụ khi có tác dụng của HCl, nhiệt độ, dễ bị phân huỷ khi đun nóng mạnh. Phân biệt được protein (len lông cừu, tơ tằm) với chất khác (tơ nylon).', vd: '' },
+                { kw: /\bpolymer\b|bài 32\b/i, nb: 'Nêu được khái niệm polymer, monomer, mắt xích…, cấu tạo, phân loại polymer (polymer thiên nhiên và polymer tổng hợp). Trình bày được tính chất vật lí chung của polymer (trạng thái, khả năng tan). Nêu được khái niệm chất dẻo, tơ, cao su, vật liệu composite và cách sử dụng, bảo quản một số vật dụng làm bằng chất dẻo, tơ, cao su trong gia đình an toàn, hiệu quả. Trình bày được ứng dụng của polyethylene.', th: 'Viết được các phương trình hoá học của phản ứng điều chế PE, PP từ các monomer.', vd: 'Trình bày được vấn đề ô nhiễm môi trường khi sử dụng polymer không phân huỷ sinh học (polyethylene) và các cách hạn chế gây ô nhiễm môi trường khi sử dụng vật liệu polymer trong đời sống.' },
+                { kw: /hóa học vỏ trái đất|tài nguyên từ vỏ trái đất|bài 33\b/i, nb: 'Nêu được hàm lượng các nguyên tố hoá học chủ yếu trong vỏ Trái Đất.', th: 'Phân loại được các dạng chất chủ yếu trong vỏ Trái Đất (oxide, muối, …). Trình bày được những lợi ích cơ bản về kinh tế, xã hội từ việc khai thác vỏ Trái Đất (nhiên liệu, vật liệu, nguyên liệu); lợi ích của sự tiết kiệm và bảo vệ nguồn tài nguyên, sử dụng vật liệu tái chế, … phục vụ cho sự phát triển bền vững.', vd: '' },
+                { kw: /đá vôi|công nghiệp silicate|bài 34\b/i, nb: 'Nêu được một số ứng dụng quan trọng của silicon (silic) và hợp chất của silicon. Trình bày được sơ lược ngành công nghiệp silicate.', th: 'Trình bày được nguồn đá vôi, thành phần chính của đá vôi trong tự nhiên; các ứng dụng từ đá vôi: sản phẩm đá vôi nghiền, calcium oxide, calcium hydroxide, nguyên liệu sản xuất xi măng. Mô tả được các công đoạn chính sản xuất đồ gốm, thuỷ tinh, xi măng.', vd: '' },
+                { kw: /chu trình carbon|ấm lên toàn cầu|khai thác nhiên liệu hóa thạch|bài 35\b/i, nb: 'Nêu được khái niệm nhiên liệu hoá thạch; một số giải pháp hạn chế việc sử dụng nhiên liệu hoá thạch. Nêu được một số dạng tồn tại phổ biến của nguyên tố carbon trong tự nhiên. Trình bày được nguồn gốc tự nhiên và nguồn gốc nhân tạo của methane (metan). Nêu được khí carbon dioxide và methane là nguyên nhân chính gây hiệu ứng nhà kính, sự ấm lên toàn cầu. Nêu được một số biện pháp giảm lượng khí thải carbon dioxide.', th: 'Trình bày được lợi ích của việc sử dụng nhiên liệu hoá thạch và thực trạng của việc khai thác nhiên liệu hoá thạch hiện nay. Trình bày được sản phẩm và sự phát năng lượng từ quá trình đốt cháy than, các hợp chất hữu cơ; chu trình carbon trong tự nhiên và vai trò của carbon dioxide trong chu trình đó. Trình bày được những bằng chứng của biến đổi khí hậu, thời tiết do tác động của sự ấm lên toàn cầu trong thời gian gần đây; những dự đoán về các tác động tiêu cực trước mắt và lâu dài.', vd: '' },
+                { kw: /khái quát về di truyền học|bài 36\b/i, nb: 'Nêu được khái niệm di truyền, khái niệm biến dị. Nêu được gene quy định di truyền và biến dị ở sinh vật. Nêu được ý tưởng của Mendel là cơ sở cho những nghiên cứu về nhân tố di truyền (gene).', th: 'Giải thích được vì sao gene được xem là trung tâm của di truyền học.', vd: '' },
+                { kw: /quy luật di truyền của mendel|bài 37\b/i, nb: '', th: 'Dựa vào thí nghiệm lai một cặp tính trạng, nêu được các thuật ngữ trong nghiên cứu các quy luật di truyền: tính trạng, nhân tố di truyền, cơ thể thuần chủng, cặp tính trạng tương phản, tính trạng trội, tính trạng lặn, kiểu hình, kiểu gene, allele (alen), dòng thuần. Phân biệt, sử dụng được một số kí hiệu trong nghiên cứu di truyền học (P, F₁, F₂, …). Phát biểu được quy luật phân li, trình bày thí nghiệm lai phân tích và vai trò của phép lai phân tích. Phát biểu được quy luật phân li độc lập và tổ hợp tự do, giải thích được kết quả thí nghiệm theo Mendel.', vd: '' },
+                { kw: /nucleic acid và gene|bài 38\b/i, nb: 'Nêu được khái niệm nucleic acid, kể tên được các loại nucleic acid: DNA (Deoxyribonucleic acid) và RNA (Ribonucleic acid). Nêu được chức năng của DNA trong việc lưu giữ, bảo quản, truyền đạt thông tin di truyền. Nêu được khái niệm gene.', th: 'Thông qua hình ảnh, mô tả được DNA có cấu trúc xoắn kép, gồm các đơn phân là 4 loại nucleotide, các nucleotide liên kết giữa 2 mạch theo nguyên tắc bổ sung. Giải thích được vì sao chỉ từ 4 loại nucleotide nhưng tạo ra được sự đa dạng của phân tử DNA. Nêu được sơ lược về tính đặc trưng cá thể của hệ gene và một số ứng dụng của phân tích DNA trong xác định huyết thống, truy tìm tội phạm,…', vd: '' },
+                { kw: /tái bản dna|phiên mã tạo rna|bài 39\b/i, nb: '', th: 'Quan sát hình ảnh (hoặc sơ đồ), mô tả sơ lược quá trình tái bản của DNA gồm các giai đoạn: tháo xoắn tách hai mạch đơn, các nucleotide tự do trong môi trường tế bào kết hợp 2 mạch đơn theo nguyên tắc bổ sung. Kết quả tạo 2 DNA con giống DNA mẹ, từ đó nêu được ý nghĩa di truyền của tái bản DNA. Dựa vào sơ đồ, hình ảnh quá trình phiên mã, nêu được khái niệm phiên mã. Trình bày được RNA có cấu trúc 1 mạch, chứa 4 loại ribonucleotide. Phân biệt được các loại RNA dựa vào chức năng.', vd: '' },
+                { kw: /dịch mã|từ gene đến tính trạng|bài 40\b/i, nb: 'Nêu được khái niệm mã di truyền.', th: 'Dựa vào sơ đồ hoặc hình ảnh quá trình dịch mã, nêu được khái niệm dịch mã. Giải thích được từ 4 loại nucleotide tạo ra được sự đa dạng của mã di truyền; nêu được ý nghĩa của đa dạng mã di truyền, mã di truyền quy định thành phần hoá học và cấu trúc của protein. Dựa vào sơ đồ, nêu được mối quan hệ giữa DNA – RNA – protein – tính trạng thông qua phiên mã, dịch mã và ý nghĩa di truyền của mối quan hệ này.', vd: 'Vận dụng kiến thức “từ gene đến tính trạng”, giải thích được cơ sở của sự đa dạng về tính trạng của các loài.' },
+                { kw: /đột biến gene|bài 41\b/i, nb: '', th: 'Phát biểu được khái niệm đột biến gene. Lấy được ví dụ minh hoạ. Trình bày được ý nghĩa và tác hại của đột biến gene.', vd: '' },
+                { kw: /nhiễm sắc thể và bộ nhiễm sắc thể|bài 42\b/i, nb: 'Nêu được khái niệm nhiễm sắc thể.', th: 'Mô tả được hình dạng nhiễm sắc thể thông qua hình vẽ nhiễm sắc thể ở kì giữa với tâm động, các cánh. Dựa vào hình ảnh mô tả được cấu trúc nhiễm sắc thể có lõi là DNA và cách sắp xếp của gene trên nhiễm sắc thể. Lấy được ví dụ chứng minh mỗi loài có bộ nhiễm sắc thể đặc trưng. Phân biệt được bộ nhiễm sắc thể lưỡng bội, đơn bội. Lấy được ví dụ minh hoạ.', vd: 'Quan sát được tiêu bản nhiễm sắc thể dưới kính hiển vi.' },
+                { kw: /nguyên phân và giảm phân|bài 43\b/i, nb: '', th: 'Dựa vào hình vẽ (hoặc sơ đồ, học liệu điện tử) nêu được khái niệm nguyên phân, khái niệm giảm phân. Trình bày được cơ chế biến dị tổ hợp thông qua sơ đồ đơn giản về quá trình giảm phân và thụ tinh. Phân biệt được nguyên phân và giảm phân; nêu được ý nghĩa và mối quan hệ giữa hai quá trình này trong sinh sản hữu tính. Nêu được nhiễm sắc thể vừa là vật chất mang thông tin di truyền vừa là đơn vị truyền đạt vật chất di truyền qua các thế hệ tế bào và cơ thể.', vd: 'Trình bày được các ứng dụng và lấy được ví dụ của nguyên phân và giảm phân trong thực tiễn.' },
+                { kw: /nhiễm sắc thể giới tính|xác định giới tính|bài 44\b/i, nb: 'Nêu khái niệm nhiễm sắc thể giới tính và nhiễm sắc thể thường.', th: 'Trình bày được cơ chế xác định giới tính. Nêu được một số yếu tố ảnh hưởng đến sự phân hoá giới tính.', vd: '' },
+                { kw: /di truyền liên kết|bài 45\b/i, nb: '', th: 'Dựa vào sơ đồ phép lai trình bày được khái niệm di truyền liên kết và phân biệt với quy luật phân li độc lập. Nêu được một số ứng dụng về di truyền liên kết trong thực tiễn.', vd: '' },
+                { kw: /đột biến nst|đột biến nhiễm sắc thể|bài 46\b/i, nb: '', th: 'Nêu được khái niệm đột biến nhiễm sắc thể. Lấy được ví dụ minh hoạ. Trình bày được ý nghĩa và tác hại của đột biến nhiễm sắc thể.', vd: '' },
+                { kw: /di truyền học với con người|bài 47\b/i, nb: 'Nêu được một số ví dụ về tính trạng ở người. Nêu được khái niệm về bệnh và tật di truyền ở người. Kể tên được một số hội chứng và bệnh di truyền ở người (Down (Đao), Turner (Tơcnơ), bệnh câm điếc bẩm sinh, bạch tạng). Nêu được vai trò của di truyền học với hôn nhân. Nêu được ý nghĩa của việc cấm kết hôn gần huyết thống.', th: 'Trình bày được một số tác nhân gây bệnh di truyền như: các chất phóng xạ, hoá chất do công nghiệp, thuốc trừ sâu, diệt cỏ. Dựa vào ảnh (hoặc học liệu điện tử) kể tên được một số tật di truyền ở người (hở khe môi, hàm; dính ngón tay). Trình bày được quan điểm về lựa chọn giới tính trong sinh sản ở người.', vd: 'Tìm hiểu được một số bệnh di truyền ở địa phương. Tìm hiểu được tuổi kết hôn ở địa phương.' },
+                { kw: /ứng dụng công nghệ di truyền|bài 48\b/i, nb: '', th: 'Nêu được một số ứng dụng công nghệ di truyền trong y học, pháp y, làm sạch môi trường, nông nghiệp, an toàn sinh học. Nêu được một số vấn đề về đạo đức sinh học trong nghiên cứu và ứng dụng công nghệ di truyền.', vd: 'Tìm hiểu được một số sản phẩm ứng dụng công nghệ di truyền tại địa phương.' },
+                { kw: /khái niệm tiến hóa|hình thức chọn lọc|bài 49\b/i, nb: 'Phát biểu được khái niệm tiến hoá. Phát biểu được khái niệm chọn lọc tự nhiên. Phát biểu được khái niệm chọn lọc nhân tạo.', th: 'Dựa vào các hình ảnh hoặc sơ đồ, mô tả được quá trình chọn lọc tự nhiên. Thông qua phân tích các ví dụ về tiến hoá thích nghi, chứng minh được vai trò của chọn lọc tự nhiên đối với sự hình thành đặc điểm thích nghi và đa dạng của sinh vật. Trình bày được một số bằng chứng của quá trình chọn lọc do con người tiến hành đưa đến sự đa dạng và thích nghi của các loài vật nuôi và cây trồng từ vài dạng hoang dại ban đầu.', vd: '' },
+                { kw: /cơ chế tiến hóa|bài 50\b/i, nb: 'Nêu được quan điểm của Lamark về cơ chế tiến hoá.', th: 'Trình bày được quan điểm của Darwin về cơ chế tiến hoá. Trình bày được một số luận điểm về tiến hoá theo quan niệm của thuyết tiến hoá tổng hợp hiện đại (cụ thể: nguồn biến dị di truyền của quần thể, các nhân tố tiến hoá, cơ chế tiến hoá lớn).', vd: '' },
+                { kw: /phát sinh và phát triển sự sống|bài 51\b/i, nb: '', th: 'Dựa vào sơ đồ, trình bày được khái quát sự phát triển của thế giới sinh vật trên Trái Đất; nguồn gốc xuất hiện của sinh vật nhân thực từ sinh vật nhân sơ; sự xuất hiện và sự đa dạng hoá của sinh vật đa bào. Dựa vào sơ đồ, trình bày được khái quát sự hình thành loài người.', vd: '' }
+            ];
+
+            const generalDict = [
+                { kw: /động năng|thế năng/i, nb: 'Viết được biểu thức tính động năng của vật và thế năng của vật ở gần mặt đất.', th: 'Mô tả được sự chuyển hóa giữa động năng và thế năng.', vd: 'Vận dụng công thức tính động năng, thế năng để xác định các đại lượng còn lại.' },
+                { kw: /cơ năng/i, nb: 'Nêu được cơ năng là tổng động năng và thế năng của vật.', th: 'Phân tích được sự chuyển hóa năng lượng trong trường hợp đơn giản.', vd: 'Vận dụng khái niệm cơ năng giải thích một số hiện tượng thực tế.' },
+                { kw: /công và công suất/i, nb: 'Liệt kê được một số đơn vị thường dùng đo công và công suất.', th: 'Phân tích ví dụ cụ thể để rút ra biểu thức tính công và công suất.', vd: 'Vận dụng công thức tính công và công suất giải bài tập đơn giản.' },
+                { kw: /khúc xạ ánh sáng/i, nb: 'Nêu được chiết suất tỉ đối và phát biểu định luật khúc xạ ánh sáng.', th: 'Giải thích được hiện tượng khúc xạ ánh sáng qua mặt phân cách hai môi trường.', vd: 'Vận dụng biểu thức định luật khúc xạ ánh sáng trong trường hợp đơn giản.' },
+                { kw: /phản xạ toàn phần/i, nb: 'Nêu được điều kiện xảy ra hiện tượng phản xạ toàn phần.', th: 'Xác định được góc tới hạn khi truyền ánh sáng từ môi trường chiết quang hơn sang kém.', vd: 'Vận dụng giải thích ứng dụng phản xạ toàn phần (cáp quang, lăng kính phản xạ).' },
+                { kw: /lăng kính/i, nb: 'Nêu được khái niệm ánh sáng màu và màu sắc của vật.', th: 'Vẽ được đường truyền tia sáng qua lăng kính; giải thích định tính sự tán sắc.', vd: 'Giải thích được màu sắc một số vật nhìn thấy dưới ánh sáng trắng và ánh sáng màu.' },
+                { kw: /thấu kính/i, nb: 'Nêu được quang tâm, trục chính, tiêu điểm chính, tiêu cự và đặc điểm ảnh qua thấu kính.', th: 'Giải thích được nguyên lí hoạt động của thấu kính.', vd: 'Vẽ được ảnh tạo bởi thấu kính và giải bài tập về thấu kính.' },
+                { kw: /định luật ohm|điện trở/i, nb: 'Phát biểu được định luật Ohm và viết được hệ thức I = U/R.', th: 'Giải thích được sự phụ thuộc của điện trở vào chiều dài, tiết diện và vật liệu.', vd: 'Vận dụng định luật Ohm và công thức điện trở giải bài tập mạch điện.' },
+                { kw: /nối tiếp|song song/i, nb: 'Viết được công thức tính điện trở tương đương của đoạn mạch nối tiếp, song song.', th: 'Xác định được cường độ dòng điện, hiệu điện thế trong đoạn mạch.', vd: 'Tính toán các đại lượng điện trong đoạn mạch hỗn hợp đơn giản.' },
+                { kw: /kim loại/i, nb: 'Nêu được tính chất vật lí chung và dãy hoạt động hóa học của kim loại.', th: 'Giải thích được phản ứng của kim loại với acid, dung dịch muối.', vd: 'Vận dụng dãy hoạt động hóa học để dự đoán và giải bài tập phản ứng.' },
+                { kw: /khối lượng riêng/i, nb: 'Nêu được định nghĩa và công thức tính khối lượng riêng.', th: 'Xác định được đơn vị đo khối lượng riêng và cách đo thực nghiệm.', vd: 'Vận dụng công thức khối lượng riêng để tính toán trong bài toán thực tế.' },
+                { kw: /di truyền|mendel/i, nb: 'Nêu được khái niệm di truyền, biến dị và ý tưởng của Mendel về nhân tố di truyền.', th: 'Trình bày được nội dung quy luật phân li và phân li độc lập.', vd: 'Vận dụng giải thích tỉ lệ kiểu hình trong các phép lai đơn giản.' },
+                { kw: /nucleic|dna|rna|gene/i, nb: 'Nêu được khái niệm gene, cấu tạo và chức năng của DNA, RNA.', th: 'Mô tả được cấu trúc xoắn kép của DNA và nguyên tắc bổ sung.', vd: 'Vận dụng nguyên tắc bổ sung giải thích tính đa dạng, đặc thù của DNA.' }
+            ];
+
+            const activeDict = grade === '7'
+                ? [...khtn7Dict, ...generalDict, ...khtn9Dict]
+                : (grade === '9'
+                    ? [...khtn9Dict, ...generalDict, ...khtn7Dict]
+                    : [...generalDict, ...khtn9Dict, ...khtn7Dict]);
+
+            let updatedCount = 0;
+            appState.topics.forEach(t => {
+                const hay = `${t.chapter || ''} ${t.lesson || ''}`;
+                const matched = activeDict.find(item => item.kw.test(hay));
+                if (matched) {
+                    if (matched.nb) t.yccd_nb = matched.nb;
+                    if (matched.th) t.yccd_th = matched.th;
+                    if (matched.vd) t.yccd_vd = matched.vd;
+                    updatedCount++;
+                } else {
+                    let changed = false;
+                    if (!String(t.yccd_nb || '').trim()) {
+                        t.yccd_nb = `Nhận biết và nêu được kiến thức cơ bản của bài: ${t.lesson}.`;
+                        changed = true;
+                    }
+                    if (!String(t.yccd_th || '').trim()) {
+                        t.yccd_th = `Giải thích, mô tả và trình bày được nội dung trọng tâm của bài: ${t.lesson}.`;
+                        changed = true;
+                    }
+                    if (!String(t.yccd_vd || '').trim()) {
+                        t.yccd_vd = `Vận dụng được kiến thức của bài ${t.lesson} vào giải quyết tình huống thực tế.`;
+                        changed = true;
+                    }
+                    if (changed) updatedCount++;
+                }
+            });
+
+            renderTopicsTable();
+            if (appState.currentStep === 2) renderSpecTable();
+            showToast(`Đã áp Đặc tả chuẩn Bộ cho ${updatedCount}/${appState.topics.length} bài học (giữ nguyên danh sách & số tiết)!`, 'success');
         }
 
         // Tự động dùng AI điền Yêu cầu cần đạt (Biết / Hiểu / Vận dụng) cho các bài đang bị trống
@@ -2481,7 +2779,7 @@ Dữ liệu đầu vào:\n${combinedText}`;
                 btn.disabled = true;
                 btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang điền YCCĐ...`;
             }
-
+            showDynamicProgress(`AI đang điền YCCĐ cho ${missing.length} bài học...`);
             try {
                 const subjGrade = document.getElementById('meta-subject-grade')?.value || 'KHTN';
                 const listText = missing.map((t, i) => `${i + 1}. [${t.subSubject} - ${t.chapter}] ${t.lesson}`).join('\n');
@@ -2515,6 +2813,7 @@ Danh sách bài học:\n${listText}`;
                     btn.disabled = false;
                     btn.innerHTML = origHtml;
                 }
+                if (document.getElementById('dy-progress-pill')) hideDynamicProgress();
             }
         }
 
@@ -2873,72 +3172,180 @@ Danh sách bài học:\n${listText}`;
             const newQuestions = [];
             let qNums = { 1: 1, 2: 1, 3: 1, 4: 1 };
 
-            const pushQuestion = (partNum, level, topic, yccdText, pts) => {
+            const pushQuestion = (partNum, level, topic, yccd, pts) => {
                 const qNum = qNums[partNum]++;
                 const key = `${partNum}_${qNum}`;
-                const prev = existingMap.get(key);
-                if (prev && prev.lesson === topic.lesson && prev.level === level && prev.stem) {
-                    newQuestions.push({ ...prev, points: pts });
+                const existing = existingMap.get(key);
+                if (existing) {
+                    newQuestions.push({
+                        ...existing,
+                        partNum,
+                        qNum,
+                        level,
+                        subSubject: topic.subSubject || existing.subSubject,
+                        chapter: topic.chapter || existing.chapter,
+                        lesson: topic.lesson || existing.lesson,
+                        yccd: yccd || existing.yccd,
+                        points: pts
+                    });
                     return;
                 }
+
                 const base = {
                     partNum,
                     qNum,
                     level,
                     subSubject: topic.subSubject || 'Môn học',
-                    lesson: topic.lesson,
-                    yccd: yccdText || topic.yccd_nb || topic.yccd_th || topic.yccd_vd || 'Đáp ứng yêu cầu cần đạt của bài học.',
+                    chapter: topic.chapter || '',
+                    lesson: topic.lesson || '',
+                    yccd: yccd || `Đáp ứng yêu cầu cần đạt mức ${level} của bài ${topic.lesson}.`,
                     points: pts,
                     stem: `[${topic.lesson} - ${level}] Nội dung câu hỏi (bấm "AI sinh lại" hoặc "Sinh toàn bộ Đề & HDC" để AI biên soạn chi tiết).`,
-                    answer: partNum === 1 ? 'A' : partNum === 2 ? 'a) Đúng; b) Sai; c) Đúng; d) Sai' : partNum === 3 ? '0' : 'Đáp án mẫu',
-                    explanation: `Hướng dẫn chấm cho câu ${qNum} (Phần ${partNum}) – mức độ ${level}.`
+                    answer: partNum === 1 ? 'A' : (partNum === 2 ? 'a) Đúng; b) Sai; c) Đúng; d) Sai' : (partNum === 3 ? '0' : 'Đáp án mẫu')),
+                    explanation: `Hướng dẫn chấm cho câu ${qNum} (Phần ${toRomanPart(partNum)}) – mức độ ${level}.`
                 };
+
                 if (partNum === 1) {
                     base.options = ['Phương án A', 'Phương án B', 'Phương án C', 'Phương án D'];
                 } else if (partNum === 2) {
                     base.statements = [
-                        { label: 'a)', text: 'Nhận định a) theo mức độ Nhận biết.' },
-                        { label: 'b)', text: 'Nhận định b) theo mức độ Nhận biết.' },
-                        { label: 'c)', text: 'Nhận định c) theo mức độ Thông hiểu.' },
-                        { label: 'd)', text: 'Nhận định d) theo mức độ Vận dụng.' }
+                        { label: 'a)', text: 'Nhận định a' },
+                        { label: 'b)', text: 'Nhận định b' },
+                        { label: 'c)', text: 'Nhận định c' },
+                        { label: 'd)', text: 'Nhận định d' }
                     ];
                 }
                 newQuestions.push(base);
             };
 
+            const levelNames = { nb: 'Nhận biết', th: 'Thông hiểu', vd: 'Vận dụng' };
+            const getYccd = (t, lv) => (t[`yccd_${lv}`] || t.yccd_nb || t.yccd_th || t.yccd_vd || '').trim();
+
             activeTopics.forEach(t => {
                 const c = t.counts || {};
-                for (let i = 0; i < (c.p1_nb || 0); i++) pushQuestion(1, 'Nhận biết', t, t.yccd_nb, w.p1);
-                for (let i = 0; i < (c.p1_th || 0); i++) pushQuestion(1, 'Thông hiểu', t, t.yccd_th, w.p1);
-                for (let i = 0; i < (c.p1_vd || 0); i++) pushQuestion(1, 'Vận dụng', t, t.yccd_vd, w.p1);
-
-                const p2Total = (c.p2_nb || 0) + (c.p2_th || 0) + (c.p2_vd || 0);
-                if (p2Total > 0) {
-                    const p2Groups = Math.max(1, Math.round(p2Total / 4));
-                    for (let i = 0; i < p2Groups; i++) {
-                        pushQuestion(2, 'Tổng hợp (Biết - Hiểu - VD)', t, `${t.yccd_nb} ${t.yccd_th} ${t.yccd_vd}`.trim(), Number((w.p2 * 4).toFixed(2)));
+                ['nb', 'th', 'vd'].forEach(lv => {
+                    for (let i = 0; i < (Number(c[`p1_${lv}`]) || 0); i++) {
+                        pushQuestion(1, levelNames[lv], t, getYccd(t, lv), w.p1);
                     }
-                }
-
-                for (let i = 0; i < (c.p3_nb || 0); i++) pushQuestion(3, 'Nhận biết', t, t.yccd_nb, w.p3);
-                for (let i = 0; i < (c.p3_th || 0); i++) pushQuestion(3, 'Thông hiểu', t, t.yccd_th, w.p3);
-                for (let i = 0; i < (c.p3_vd || 0); i++) pushQuestion(3, 'Vận dụng', t, t.yccd_vd, w.p3);
-
-                for (let i = 0; i < (c.p4_nb || 0); i++) pushQuestion(4, 'Nhận biết', t, t.yccd_nb, w.p4);
-                for (let i = 0; i < (c.p4_th || 0); i++) pushQuestion(4, 'Thông hiểu', t, t.yccd_th, w.p4);
-                for (let i = 0; i < (c.p4_vd || 0); i++) pushQuestion(4, 'Vận dụng', t, t.yccd_vd, w.p4);
+                });
             });
 
-            // Sắp xếp lại danh sách câu hỏi theo đúng thứ tự Phần I -> II -> III -> IV và số câu tăng dần
-            newQuestions.sort((a, b) => (a.partNum - b.partNum) || (a.qNum - b.qNum));
+            activeTopics.forEach(t => {
+                const c = t.counts || {};
+                const p2Sum = (Number(c.p2_nb) || 0) + (Number(c.p2_th) || 0) + (Number(c.p2_vd) || 0);
+                if (p2Sum > 0) {
+                    const groups = Math.max(1, Math.round(p2Sum / 4));
+                    const lv = (Number(c.p2_vd) || 0) > 0 ? 'vd' : ((Number(c.p2_th) || 0) > 0 ? 'th' : 'nb');
+                    for (let g = 0; g < groups; g++) {
+                        pushQuestion(2, 'Tổng hợp (Biết - Hiểu - VD)', t, getYccd(t, lv), Number((w.p2 * 4).toFixed(2)));
+                    }
+                }
+            });
+
+            activeTopics.forEach(t => {
+                const c = t.counts || {};
+                ['nb', 'th', 'vd'].forEach(lv => {
+                    for (let i = 0; i < (Number(c[`p3_${lv}`]) || 0); i++) {
+                        pushQuestion(3, levelNames[lv], t, getYccd(t, lv), w.p3);
+                    }
+                });
+            });
+
+            activeTopics.forEach(t => {
+                const c = t.counts || {};
+                ['nb', 'th', 'vd'].forEach(lv => {
+                    for (let i = 0; i < (Number(c[`p4_${lv}`]) || 0); i++) {
+                        pushQuestion(4, levelNames[lv], t, getYccd(t, lv), w.p4);
+                    }
+                });
+            });
 
             appState.questions = newQuestions;
-            const countEl = document.getElementById('step3-q-count');
-            if (countEl) countEl.textContent = newQuestions.length;
+        }
+
+        function getStep3ActiveQuestions() {
+            if (appState.step3ExamMode === 'backup') {
+                if (!Array.isArray(appState.backupQuestions)) appState.backupQuestions = [];
+                return appState.backupQuestions;
+            }
+            if (appState.step3ExamMode === 'hskt') {
+                if (!Array.isArray(appState.hsktQuestions)) appState.hsktQuestions = [];
+                return appState.hsktQuestions;
+            }
+            if (!Array.isArray(appState.questions)) appState.questions = [];
+            return appState.questions;
+        }
+
+        function switchStep3ExamMode(mode) {
+            appState.step3ExamMode = (mode === 'backup' || mode === 'hskt') ? mode : 'main';
+            if (appState.step3ExamMode === 'backup' && (!appState.backupQuestions || appState.backupQuestions.length === 0)) {
+                buildBackupSkeletonFromMatrix();
+            } else if (appState.step3ExamMode === 'hskt' && (!appState.hsktQuestions || appState.hsktQuestions.length === 0)) {
+                buildHSKTSkeletonFromMatrix();
+            }
+            renderStep3Workspace();
+            const qListEl = document.getElementById('exam-questions-list');
+            const hdcListEl = document.getElementById('grading-guide-list');
+            if (qListEl) qListEl.scrollTop = 0;
+            if (hdcListEl) hdcListEl.scrollTop = 0;
+        }
+
+        function updateStep3ModeHeaderUI() {
+            const isBackup = appState.step3ExamMode === 'backup';
+            const isHskt = appState.step3ExamMode === 'hskt';
+            const btnMain = document.getElementById('s3-mode-btn-main');
+            const btnBackup = document.getElementById('s3-mode-btn-backup');
+            const btnHskt = document.getElementById('s3-mode-btn-hskt');
+            const mainBadge = document.getElementById('s3-main-count-badge');
+            const backupBadge = document.getElementById('s3-backup-count-badge');
+            const hsktBadge = document.getElementById('s3-hskt-count-badge');
+            const leftHeading = document.getElementById('step3-left-heading');
+            const rightHeading = document.getElementById('step3-right-heading');
+            const qCountEl = document.getElementById('step3-q-count');
+
+            const mainLen = Array.isArray(appState.questions) ? appState.questions.length : 0;
+            const backupLen = Array.isArray(appState.backupQuestions) ? appState.backupQuestions.length : 0;
+            const hsktLen = Array.isArray(appState.hsktQuestions) ? appState.hsktQuestions.length : 0;
+
+            if (mainBadge) mainBadge.textContent = `${mainLen}`;
+            if (backupBadge) backupBadge.textContent = `${backupLen}`;
+            if (hsktBadge) hsktBadge.textContent = `${hsktLen}`;
+            if (qCountEl) qCountEl.textContent = isBackup ? backupLen : (isHskt ? hsktLen : mainLen);
+
+            if (btnMain) {
+                btnMain.className = (!isBackup && !isHskt)
+                    ? 'w-full px-2.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-xs transition flex items-center justify-between gap-1.5'
+                    : 'w-full px-2.5 py-2 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 transition flex items-center justify-between gap-1.5';
+            }
+            if (btnBackup) {
+                btnBackup.className = isBackup
+                    ? 'w-full px-2.5 py-2 rounded-xl text-xs font-bold bg-amber-600 text-white shadow-xs transition flex items-center justify-between gap-1.5'
+                    : 'w-full px-2.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition flex items-center justify-between gap-1.5';
+            }
+            if (btnHskt) {
+                btnHskt.className = isHskt
+                    ? 'w-full px-2.5 py-2 rounded-xl text-xs font-bold bg-teal-600 text-white shadow-xs transition flex items-center justify-between gap-1.5'
+                    : 'w-full px-2.5 py-2 rounded-xl text-xs font-semibold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition flex items-center justify-between gap-1.5';
+            }
+            if (leftHeading) {
+                leftHeading.innerHTML = isBackup
+                    ? `<i class="fa-solid fa-copy text-amber-600"></i> Nội dung Đề dự phòng (4 phần)`
+                    : (isHskt
+                        ? `<i class="fa-solid fa-hand-holding-heart text-teal-600"></i> Nội dung Đề HSKT (4 phần)`
+                        : `<i class="fa-solid fa-file-pen text-blue-600"></i> Nội dung Đề kiểm tra (4 phần)`);
+            }
+            if (rightHeading) {
+                rightHeading.innerHTML = isBackup
+                    ? `<i class="fa-solid fa-clipboard-check text-amber-600"></i> Đáp án &amp; HDC Đề dự phòng`
+                    : (isHskt
+                        ? `<i class="fa-solid fa-clipboard-check text-teal-600"></i> Đáp án &amp; HDC Đề HSKT`
+                        : `<i class="fa-solid fa-clipboard-check text-emerald-600"></i> Đáp án &amp; Hướng dẫn chấm`);
+            }
         }
 
         function updateQuestionField(idx, field, value, subIdx = null) {
-            const q = appState.questions[idx];
+            const activeList = getStep3ActiveQuestions();
+            const q = activeList[idx];
             if (!q) return;
             if (field === 'option' && Array.isArray(q.options) && subIdx !== null) {
                 q.options[subIdx] = value;
@@ -2954,15 +3361,19 @@ Danh sách bài học:\n${listText}`;
             const hdcListEl = document.getElementById('grading-guide-list');
             if (!qListEl || !hdcListEl) return;
 
+            updateStep3ModeHeaderUI();
+            const isBackup = appState.step3ExamMode === 'backup';
+            const isHskt = appState.step3ExamMode === 'hskt';
+            const activeList = getStep3ActiveQuestions();
             const activeFilter = Number(appState.step3FilterPart || 0);
             // Đảm bảo luôn hiển thị đúng thứ tự Phần I -> II -> III -> IV và Câu 1..n (tránh bị xen kẽ tiêu đề)
-            const filteredItems = appState.questions
+            const filteredItems = activeList
                 .map((q, idx) => ({ q, idx }))
                 .filter(item => activeFilter === 0 || item.q.partNum === activeFilter)
                 .sort((a, b) => (a.q.partNum - b.q.partNum) || (a.q.qNum - b.q.qNum));
 
             if (filteredItems.length === 0) {
-                qListEl.innerHTML = `<div class="p-6 text-center text-slate-400 text-sm italic">Chưa có câu hỏi nào ở mục này. Vui lòng phân bổ số câu trên Ma trận ở Bước 2.</div>`;
+                qListEl.innerHTML = `<div class="p-6 text-center text-slate-400 text-sm italic">Chưa có câu hỏi nào ở mục này. Vui lòng phân bổ số câu trên Ma trận ở Bước 2${isBackup ? ' hoặc bấm "Tạo đề dự phòng"' : ''}.</div>`;
                 hdcListEl.innerHTML = `<div class="p-6 text-center text-slate-400 text-sm italic">Chưa có dữ liệu hướng dẫn chấm.</div>`;
                 return;
             }
@@ -3016,7 +3427,8 @@ Danh sách bài học:\n${listText}`;
                 let sectionDivider = '';
                 if (q.partNum !== lastPartLeft) {
                     lastPartLeft = q.partNum;
-                    const partCount = appState.questions.filter(item => item.partNum === q.partNum).length;
+                    const partCount = activeList.filter(item => item.partNum === q.partNum).length;
+                    const genBtnLabel = isBackup ? `Sinh DP Phần ${toRomanPart(q.partNum)}` : (isHskt ? `Sinh HSKT Phần ${toRomanPart(q.partNum)}` : `Sinh đề Phần ${toRomanPart(q.partNum)}`);
                     sectionDivider = `
                         <div class="sticky top-0 z-10 px-3 py-1.5 rounded-lg ${th.banner} text-xs font-bold uppercase tracking-wide flex flex-wrap items-center justify-between gap-2 shadow-xs">
                             <div class="flex items-center gap-2">
@@ -3025,7 +3437,7 @@ Danh sách bài học:\n${listText}`;
                             </div>
                             <button onclick="event.stopPropagation(); generatePartQuestions(${q.partNum})" id="btn-gen-part-${q.partNum}" class="px-2.5 py-1 rounded-md bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold normal-case transition flex items-center gap-1 cursor-pointer">
                                 <i class="fa-solid fa-wand-magic-sparkles"></i>
-                                <span>Sinh đề Phần ${q.partNum}</span>
+                                <span>${genBtnLabel}</span>
                             </button>
                         </div>
                     `;
@@ -3080,7 +3492,7 @@ Danh sách bài học:\n${listText}`;
                 let sectionDivider = '';
                 if (q.partNum !== lastPartRight) {
                     lastPartRight = q.partNum;
-                    const partPts = appState.questions
+                    const partPts = activeList
                         .filter(item => item.partNum === q.partNum)
                         .reduce((acc, item) => acc + (Number(item.points) || 0), 0);
                     sectionDivider = `
@@ -3342,7 +3754,10 @@ Danh sách bài học:\n${listText}`;
         }
 
         async function regenerateSingleQuestion(idx) {
-            const q = appState.questions[idx];
+            const isBackup = appState.step3ExamMode === 'backup';
+            const isHskt = appState.step3ExamMode === 'hskt';
+            const activeList = getStep3ActiveQuestions();
+            const q = activeList[idx];
             if (!q) return;
 
             if (!appState.apiKey) {
@@ -3350,13 +3765,16 @@ Danh sách bài học:\n${listText}`;
                 return;
             }
 
-            showToast(`Đang dùng AI tạo lại Phần ${q.partNum} - Câu ${q.qNum}...`, 'info');
+            const modeLabel = isBackup ? 'Đề dự phòng - ' : (isHskt ? 'Đề HSKT - ' : '');
+            showDynamicProgress(`Đang tạo lại ${modeLabel}Phần ${toRomanPart(q.partNum)} - Câu ${q.qNum}...`);
             try {
-                const generated = await generateQuestionWithAI(q);
-                appState.questions[idx] = { ...q, ...generated };
+                const generated = isHskt ? await generateHSKTQuestionWithAI(q) : await generateQuestionWithAI(q);
+                activeList[idx] = { ...q, ...generated };
                 renderStep3Workspace();
-                showToast(`Đã cập nhật Câu ${q.qNum} (Phần ${q.partNum})!`, 'success');
+                hideDynamicProgress();
+                showToast(`Đã cập nhật ${modeLabel}Câu ${q.qNum} (Phần ${toRomanPart(q.partNum)})!`, 'success');
             } catch (err) {
+                hideDynamicProgress();
                 showToast('Lỗi AI: ' + err.message, 'error');
             }
         }
@@ -3643,13 +4061,8 @@ ${q.partNum === 4 ? '{"stem": "Câu hỏi tự luận...", "answer": "Đáp án.
             }
 
             const btn = document.getElementById('btn-generate-all');
-            const progressBox = document.getElementById('gen-progress-box');
-            const progressBar = document.getElementById('gen-progress-bar');
-            const progressText = document.getElementById('gen-progress-text');
-            const progressPct = document.getElementById('gen-progress-pct');
-
-            btn.disabled = true;
-            progressBox.classList.remove('hidden');
+            if (btn) btn.disabled = true;
+            showDynamicProgress('Đang khởi tạo câu hỏi từ Bản đặc tả...', 0);
 
             const snapshotQuestions = [...appState.questions];
             const total = snapshotQuestions.length;
@@ -3657,9 +4070,7 @@ ${q.partNum === 4 ? '{"stem": "Câu hỏi tự luận...", "answer": "Đáp án.
                 const q = snapshotQuestions[i];
                 if (!q) continue;
                 const pct = Math.round(((i + 1) / total) * 100);
-                progressText.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang sinh Phần ${q.partNum} - Câu ${q.qNum} (${q.lesson})...`;
-                progressPct.textContent = `${pct}%`;
-                progressBar.style.width = `${pct}%`;
+                showDynamicProgress(`Đang sinh Phần ${toRomanPart(q.partNum)} - Câu ${q.qNum} (${i + 1}/${total})`, pct);
 
                 try {
                     const generated = await generateQuestionWithAI(q);
@@ -3670,9 +4081,9 @@ ${q.partNum === 4 ? '{"stem": "Câu hỏi tự luận...", "answer": "Đáp án.
                 } catch (err) {
                     const msg = String(err?.message || err || '');
                     if (/API key not valid|API_KEY_INVALID|Vui lòng nhập Gemini API Key/i.test(msg)) {
+                        hideDynamicProgress();
                         showToast('API Key không hợp lệ hoặc đã hết hạn. Vui lòng cập nhật lại trong "Cấu hình AI"!', 'error');
-                        btn.disabled = false;
-                        progressBox.classList.add('hidden');
+                        if (btn) btn.disabled = false;
                         toggleApiModal(true);
                         return;
                     }
@@ -3688,9 +4099,7 @@ ${q.partNum === 4 ? '{"stem": "Câu hỏi tự luận...", "answer": "Đáp án.
             for (let i = 0; i < hsktTotal; i++) {
                 const hq = appState.hsktQuestions[i];
                 const pct = Math.round(((i + 1) / hsktTotal) * 100);
-                progressText.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang sinh Đề HSKT: Phần ${hq.partNum} - Câu ${hq.qNum} (${i + 1}/${hsktTotal})...`;
-                progressPct.textContent = `${pct}%`;
-                progressBar.style.width = `${pct}%`;
+                showDynamicProgress(`Đang sinh Đề HSKT: P.${toRomanPart(hq.partNum)} - Câu ${hq.qNum} (${i + 1}/${hsktTotal})`, pct);
 
                 try {
                     const generatedHskt = await generateHSKTQuestionWithAI(hq);
@@ -3698,9 +4107,9 @@ ${q.partNum === 4 ? '{"stem": "Câu hỏi tự luận...", "answer": "Đáp án.
                 } catch (err) {
                     const msg = String(err?.message || err || '');
                     if (/API key not valid|API_KEY_INVALID|Vui lòng nhập Gemini API Key/i.test(msg)) {
+                        hideDynamicProgress();
                         showToast('API Key không hợp lệ hoặc đã hết hạn. Vui lòng cập nhật lại trong "Cấu hình AI"!', 'error');
-                        btn.disabled = false;
-                        progressBox.classList.add('hidden');
+                        if (btn) btn.disabled = false;
                         toggleApiModal(true);
                         return;
                     }
@@ -3708,17 +4117,26 @@ ${q.partNum === 4 ? '{"stem": "Câu hỏi tự luận...", "answer": "Đáp án.
                 }
             }
 
-            btn.disabled = false;
-            setTimeout(() => progressBox.classList.add('hidden'), 1500);
+            if (btn) btn.disabled = false;
+            hideDynamicProgress();
             showToast(`Đã hoàn thành tạo sinh cả Đề thường (${total} câu) và Đề HSKT (${hsktTotal} câu)!`, 'success');
         }
 
         // Tạo sinh đề & hướng dẫn chấm riêng cho từng phần (1, 2, 3 hoặc 4)
         async function generatePartQuestions(partNum) {
-            syncQuestionsSkeletonFromSpec();
-            const partQuestions = appState.questions.filter(q => q && q.partNum === partNum);
+            const isBackup = appState.step3ExamMode === 'backup';
+            const isHskt = appState.step3ExamMode === 'hskt';
+            if (isBackup) {
+                if (!appState.backupQuestions || appState.backupQuestions.length === 0) buildBackupSkeletonFromMatrix();
+            } else if (isHskt) {
+                if (!appState.hsktQuestions || appState.hsktQuestions.length === 0) buildHSKTSkeletonFromMatrix();
+            } else {
+                syncQuestionsSkeletonFromSpec();
+            }
+            const activeList = getStep3ActiveQuestions();
+            const partQuestions = activeList.filter(q => q && q.partNum === partNum);
             if (partQuestions.length === 0) {
-                showToast(`Phần ${partNum} hiện chưa có câu hỏi nào!`, 'warning');
+                showToast(`Phần ${toRomanPart(partNum)} hiện chưa có câu hỏi nào!`, 'warning');
                 return;
             }
             if (!appState.apiKey) {
@@ -3727,48 +4145,42 @@ ${q.partNum === 4 ? '{"stem": "Câu hỏi tự luận...", "answer": "Đáp án.
                 return;
             }
 
+            const modePrefix = isBackup ? 'Đề dự phòng • ' : (isHskt ? 'Đề HSKT • ' : '');
             const btn = document.getElementById(`btn-gen-part-${partNum}`);
-            const progressBox = document.getElementById('gen-progress-box');
-            const progressBar = document.getElementById('gen-progress-bar');
-            const progressText = document.getElementById('gen-progress-text');
-            const progressPct = document.getElementById('gen-progress-pct');
-
             if (btn) {
                 btn.disabled = true;
                 btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Đang sinh...</span>`;
             }
-            if (progressBox) progressBox.classList.remove('hidden');
+            showDynamicProgress(`Đang sinh ${modePrefix}Phần ${toRomanPart(partNum)}...`, 0);
 
             const total = partQuestions.length;
             for (let i = 0; i < total; i++) {
                 const q = partQuestions[i];
                 const pct = Math.round(((i + 1) / total) * 100);
-                if (progressText) progressText.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang sinh Phần ${partNum} - Câu ${q.qNum} (${i + 1}/${total})...`;
-                if (progressPct) progressPct.textContent = `${pct}%`;
-                if (progressBar) progressBar.style.width = `${pct}%`;
+                showDynamicProgress(`Đang sinh ${modePrefix}Phần ${toRomanPart(partNum)} - Câu ${q.qNum} (${i + 1}/${total})`, pct);
 
                 try {
-                    const generated = await generateQuestionWithAI(q);
-                    const targetIdx = appState.questions.findIndex(item => item && item.partNum === q.partNum && item.qNum === q.qNum);
+                    const generated = isHskt ? await generateHSKTQuestionWithAI(q) : await generateQuestionWithAI(q);
+                    const targetIdx = activeList.findIndex(item => item && item.partNum === q.partNum && item.qNum === q.qNum);
                     if (targetIdx !== -1) {
-                        appState.questions[targetIdx] = { ...appState.questions[targetIdx], ...generated };
+                        activeList[targetIdx] = { ...activeList[targetIdx], ...generated };
                     }
                 } catch (err) {
                     const msg = String(err?.message || err || '');
                     if (/API key not valid|API_KEY_INVALID|Vui lòng nhập Gemini API Key/i.test(msg)) {
+                        hideDynamicProgress();
                         showToast('API Key không hợp lệ hoặc đã hết hạn. Vui lòng cập nhật lại trong "Cấu hình AI"!', 'error');
                         if (btn) btn.disabled = false;
-                        if (progressBox) progressBox.classList.add('hidden');
                         toggleApiModal(true);
                         return;
                     }
-                    console.error(`Lỗi sinh Phần ${partNum} - Câu ${q.qNum}:`, err);
+                    console.error(`Lỗi sinh ${modePrefix}Phần ${toRomanPart(partNum)} - Câu ${q.qNum}:`, err);
                 }
             }
 
             renderStep3Workspace();
-            setTimeout(() => { if (progressBox) progressBox.classList.add('hidden'); }, 1200);
-            showToast(`Đã hoàn thành tạo sinh ${total} câu cho Phần ${partNum}!`, 'success');
+            hideDynamicProgress();
+            showToast(`Đã hoàn thành tạo sinh ${total} câu cho ${modePrefix}Phần ${toRomanPart(partNum)}!`, 'success');
         }
 
         // ================= TẠO ĐỀ HSKT (TỪ MA TRẬN GỐC) =================
@@ -3844,30 +4256,23 @@ ${q.partNum === 4 ? '{"stem": "Câu hỏi tự luận ngắn gọn (liệt kê/n
             }
 
             const btn = document.getElementById('btn-generate-hskt');
-            const progressBox = document.getElementById('gen-progress-box');
-            const progressBar = document.getElementById('gen-progress-bar');
-            const progressText = document.getElementById('gen-progress-text');
-            const progressPct = document.getElementById('gen-progress-pct');
-
             if (btn) btn.disabled = true;
-            if (progressBox) progressBox.classList.remove('hidden');
+            showDynamicProgress('Đang khởi tạo Đề HSKT...', 0);
 
             const total = appState.hsktQuestions.length;
             for (let i = 0; i < total; i++) {
                 const q = appState.hsktQuestions[i];
                 const pct = Math.round(((i + 1) / total) * 100);
-                if (progressText) progressText.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tạo Đề HSKT: Phần ${q.partNum} - Câu ${q.qNum}...`;
-                if (progressPct) progressPct.textContent = `${pct}%`;
-                if (progressBar) progressBar.style.width = `${pct}%`;
+                showDynamicProgress(`Đang tạo Đề HSKT: P.${toRomanPart(q.partNum)} - Câu ${q.qNum} (${i + 1}/${total})`, pct);
                 try {
                     const generated = await generateHSKTQuestionWithAI(q);
                     appState.hsktQuestions[i] = { ...appState.hsktQuestions[i], ...generated };
                 } catch (err) {
                     const msg = String(err?.message || err || '');
                     if (/API key not valid|API_KEY_INVALID|Vui lòng nhập Gemini API Key/i.test(msg)) {
+                        hideDynamicProgress();
                         showToast('API Key không hợp lệ hoặc đã hết hạn. Vui lòng cập nhật lại trong "Cấu hình AI"!', 'error');
                         if (btn) btn.disabled = false;
-                        if (progressBox) progressBox.classList.add('hidden');
                         toggleApiModal(true);
                         return;
                     }
@@ -3876,7 +4281,7 @@ ${q.partNum === 4 ? '{"stem": "Câu hỏi tự luận ngắn gọn (liệt kê/n
             }
 
             if (btn) btn.disabled = false;
-            setTimeout(() => { if (progressBox) progressBox.classList.add('hidden'); }, 1200);
+            hideDynamicProgress();
             showToast(`Đã tạo xong Đề & HDC dành cho HSKT (${total} câu) từ Ma trận gốc!`, 'success');
             goToStep(4);
             switchPreviewDoc('hskt');
@@ -5781,14 +6186,9 @@ ${q.partNum === 4 ? '{"stem": "Câu hỏi tự luận ngắn gọn (liệt kê/n
             return val.toFixed(decimals).replace('.', ',');
         }
 
-        // Lấy trọng số điểm cho từng phần (Phần I, II, III, IV)
-        function getPointWeights() {
-            return {
-                p1: Math.max(0, Number(document.getElementById('pts-p1')?.value) || 0.25),
-                p2: Math.max(0, Number(document.getElementById('pts-p2')?.value) || 0.25),
-                p3: Math.max(0, Number(document.getElementById('pts-p3')?.value) || 0.5),
-                p4: Math.max(0, Number(document.getElementById('pts-p4')?.value) || 0.5)
-            };
+        // Chuyển đổi số thứ tự phần cấu trúc đề (1, 2, 3, 4) sang chữ số La Mã (I, II, III, IV)
+        function toRomanPart(partNum) {
+            return ({ 1: 'I', 2: 'II', 3: 'III', 4: 'IV' })[Number(partNum)] || String(partNum);
         }
 
         // Tính số dòng gộp (rowspan) cho cột Chương / Chủ đề liên tiếp nhau
@@ -6054,10 +6454,10 @@ ${q.partNum === 4 ? '{"stem": "Câu hỏi tự luận ngắn gọn (liệt kê/n
             });
 
             renderMatrixTable(false);
-            showToast('Đã phân bổ Ma trận khớp chính xác tỉ trọng Biết - Hiểu - VD và Đầu kỳ - Sau kỳ!', 'success');
+            showToast('Đã tự động phân bổ câu hỏi vào Ma trận theo số tiết & tỉ trọng!', 'success');
         }
 
-        // Kiểm tra xem dòng/bài học có phải tiết không đưa vào đề kiểm tra (Ôn tập, STEM, Kiểm tra, mã NLS...) hay không
+        // Kiểm tra xem dòng/bài học có phải tiết không đưa vào đề kiểm tra (Ôn tập, STEM, Kiểm tra, mã NLS, thiết bị...) hay không
         function isNonExamInstructionalTopic(chapter, lesson) {
             const chap = String(chapter || '').trim();
             const les = String(lesson || '').trim();
@@ -6067,6 +6467,14 @@ ${q.partNum === 4 ? '{"stem": "Câu hỏi tự luận ngắn gọn (liệt kê/n
 
             // Loại bỏ các dòng chỉ là mã Năng lực số (NLS) như TC1a, TC1b, NC1a, CB1a, 1.1.TC1a...
             if (/^(\d+(\.\d+)*\s*[\.\-]?\s*)?(tc|nc|cb|nls)\s*\d+[a-z]?$/i.test(les)) return true;
+
+            // Loại bỏ các dòng thiết bị dạy học / dụng cụ thí nghiệm (VD: NK.KHTN.L8.5.28, Cân điện tử, Bình tam giác, Pipet...)
+            if (/\bNK\.[A-Z0-9.]+\b/i.test(les)) return true;
+            const equipmentPatterns = [
+                /^\s*(cân\s+điện\s+tử|bình\s+tam\s+giác|pipet|ống\s+hút\s+nhỏ\s+giọt|ống\s+nghiệm|ống\s+đong|cốc\s+thủy\s+tinh|đèn\s+cồn|giá\s+thí\s+nghiệm|nhiệt\s+kế|ampe\s*kế|vôn\s*kế|kính\s+hiển\s+vi|kính\s+lúp|lăng\s+kính|thấu\s+kính|giấy\s+quỳ|phễu|kẹp\s+gỗ|đũa\s+thủy\s+tinh|bát\s+sứ|lọ\s+đựng)\b/i,
+                /\b(thiết\s+bị\s+dạy\s+học|dụng\s+cụ\s+thí\s+nghiệm)\b/i
+            ];
+            if (!/^bài\s*\d+/i.test(les) && equipmentPatterns.some(rx => rx.test(les))) return true;
 
             // Loại bỏ các tiết Ôn tập, Kiểm tra, Hoạt động/Bài học STEM, Thực hành trải nghiệm
             const skipPatterns = [
@@ -6208,7 +6616,6 @@ ${q.partNum === 4 ? '{"stem": "Câu hỏi tự luận ngắn gọn (liệt kê/n
             const wrap = document.getElementById('qm-qr-preview-wrap');
             const box = document.getElementById('qm-qr-canvas-box');
             const jsonText = document.getElementById('qm-qr-json-text');
-            const jsonColored = document.getElementById('qm-qr-json-colored');
             const badge = document.getElementById('qm-qr-summary-badge');
 
             const p1Cnt = appState.questions.filter(q => q.partNum === 1).length;
@@ -6219,30 +6626,6 @@ ${q.partNum === 4 ? '{"stem": "Câu hỏi tự luận ngắn gọn (liệt kê/n
             }
 
             if (jsonText) jsonText.value = jsonStr;
-            if (jsonColored) {
-                const coloredEntries = payload.map(entry => {
-                    const codePart = `<span class="px-1 rounded bg-slate-200 text-slate-900 font-bold">${entry[0]}</span>`;
-                    const parts = [codePart];
-                    const p1End = 1 + p1Cnt;
-                    const p2End = p1End + p2Cnt * 4;
-                    if (p1Cnt > 0) {
-                        const p1Str = entry.slice(1, p1End).map(v => JSON.stringify(v)).join(',');
-                        parts.push(`<span class="px-1 rounded bg-blue-100 text-blue-800">${p1Str}</span>`);
-                    }
-                    if (p2Cnt > 0) {
-                        const p2Str = entry.slice(p1End, p2End).map(v => JSON.stringify(v)).join(',');
-                        parts.push(`<span class="px-1 rounded bg-purple-100 text-purple-800">${p2Str}</span>`);
-                    }
-                    if (p3Cnt > 0) {
-                        const p3Str = entry.slice(p2End).map(v => JSON.stringify(v)).join(',');
-                        parts.push(`<span class="px-1 rounded bg-amber-100 text-amber-800">${p3Str}</span>`);
-                    }
-                    // Bỏ luôn cặp ngoặc vuông [ ] ở mỗi dòng hiển thị cho gọn gàng
-                    return parts.join(',');
-                });
-                // Hiển thị mỗi mã đề trên 1 dòng riêng, bỏ 2 dấu ngoặc vuông bao ngoài để gọn hơn
-                jsonColored.innerHTML = coloredEntries.join('<br>');
-            }
 
             if (wrap) wrap.classList.remove('hidden');
             if (box) {
@@ -6313,30 +6696,23 @@ ${q.partNum === 4 ? '{"stem": "Câu hỏi tự luận ngắn gọn (liệt kê/n
             }
 
             const btn = document.getElementById('btn-generate-backup');
-            const progressBox = document.getElementById('gen-progress-box');
-            const progressBar = document.getElementById('gen-progress-bar');
-            const progressText = document.getElementById('gen-progress-text');
-            const progressPct = document.getElementById('gen-progress-pct');
-
             if (btn) btn.disabled = true;
-            if (progressBox) progressBox.classList.remove('hidden');
+            showDynamicProgress('Đang khởi tạo Đề dự phòng...', 0);
 
             const total = appState.backupQuestions.length;
             for (let i = 0; i < total; i++) {
                 const q = appState.backupQuestions[i];
                 const pct = Math.round(((i + 1) / total) * 100);
-                if (progressText) progressText.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tạo Đề dự phòng: Phần ${q.partNum} - Câu ${q.qNum}...`;
-                if (progressPct) progressPct.textContent = `${pct}%`;
-                if (progressBar) progressBar.style.width = `${pct}%`;
+                showDynamicProgress(`Đang tạo Đề dự phòng: P.${toRomanPart(q.partNum)} - Câu ${q.qNum} (${i + 1}/${total})`, pct);
                 try {
                     const generated = await generateQuestionWithAI(q);
                     appState.backupQuestions[i] = { ...appState.backupQuestions[i], ...generated };
                 } catch (err) {
                     const msg = String(err?.message || err || '');
                     if (/API key not valid|API_KEY_INVALID|Vui lòng nhập Gemini API Key/i.test(msg)) {
+                        hideDynamicProgress();
                         showToast('API Key không hợp lệ hoặc đã hết hạn. Vui lòng cập nhật lại trong "Cấu hình AI"!', 'error');
                         if (btn) btn.disabled = false;
-                        if (progressBox) progressBox.classList.add('hidden');
                         toggleApiModal(true);
                         return;
                     }
@@ -6345,7 +6721,7 @@ ${q.partNum === 4 ? '{"stem": "Câu hỏi tự luận ngắn gọn (liệt kê/n
             }
 
             if (btn) btn.disabled = false;
-            setTimeout(() => { if (progressBox) progressBox.classList.add('hidden'); }, 1200);
+            hideDynamicProgress();
             showToast(`Đã tạo xong Đề dự phòng (${total} câu) kèm mã đề riêng!`, 'success');
             // Tự động chuyển phương pháp sinh mã QR sang "Đề chính + Đề dự phòng" và sinh luôn QR
             const qmModeEl = document.getElementById('qm-gen-mode');
